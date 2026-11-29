@@ -480,9 +480,9 @@ export default function StatisticsMultiChart({
         </select>
       </label>
     </div>:null}
-    {/* Recharts owns SVG geometry, data animation and hit targets. Motion only
-        fades the stable-size chart surface when its visualization type changes.
-        No overlapping ResponsiveContainers or layout measurements. */}
+    {/* Recharts owns SVG geometry, data animation and hit targets. Motion adds
+        a restrained chart-surface transition and animated drilldown details;
+        it does not measure or replace the ResponsiveContainer. */}
     <motion.div key={actual} className="scope-multichart-motion-surface"
       data-linkable={periodInteractive||onCategoryClick||onSeriesClick||onDatumClick?'true':undefined}
       initial={reduceMotion?false:{opacity:0,y:6}}
