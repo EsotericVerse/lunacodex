@@ -229,22 +229,32 @@ export async function queryCultureContent(searchParams){
       .where('culture','=',true).where('date','>=',rangeStart)
       .where('date','<=',rangeEnd).where('date','is not',null);
     const grouped=new Map();
-    for(const window of windows){
-      await readDateRangeAggregates({start:window.startDate,end:window.endDate,
-        query:({start:rangeStart,end:rangeEnd})=>build(rangeStart,rangeEnd)
+    // Plan the full span once, then apply the Era's disjoint windows inside
+    // each bounded date chunk. This avoids one aggregation pipeline per Period
+    // while still skipping empty months and never counting the gaps.
+    await readDateRangeAggregates({
+      start:windows[0].startDate,end:windows.at(-1).endDate,
+      query:({start:rangeStart,end:rangeEnd})=>{
+        const matchingWindows=windows.filter(window=>
+          window.startDate<=rangeEnd&&window.endDate>=rangeStart);
+        if(!matchingWindows.length)return [];
+        const inEra=sql`(${sql.join(matchingWindows.map(window=>
+          sql`(${sql.ref('date')} >= ${window.startDate} and ${sql.ref('date')} <= ${window.endDate})`
+        ),sql` or `)})`;
+        return build(rangeStart,rangeEnd).where(inEra)
           .select(['date','site'])
           .select(eb=>eb.fn.countAll().as('item_count'))
-          .groupBy(['date','site']).execute(),
-        consume:rows=>{
-          for(const row of rows){
-            const day=row.date instanceof Date?row.date.toISOString().slice(0,10):
-              String(row.date||'').slice(0,10);
-            const site=String(row.site||''),key=JSON.stringify([day,site]);
-            grouped.set(key,(grouped.get(key)||0)+Number(row.item_count||0));
-          }
+          .groupBy(['date','site']).execute();
+      },
+      consume:rows=>{
+        for(const row of rows){
+          const day=row.date instanceof Date?row.date.toISOString().slice(0,10):
+            String(row.date||'').slice(0,10);
+          const site=String(row.site||''),key=JSON.stringify([day,site]);
+          grouped.set(key,(grouped.get(key)||0)+Number(row.item_count||0));
         }
-      });
-    }
+      }
+    });
     const data=[...grouped].map(([key,item_count])=>{
       const [day,site]=JSON.parse(key);
       return {day,site,item_count};
