@@ -350,7 +350,6 @@ export function WorkSummaryCard({
   locationName='',
   links=[],
   destinations=[],
-  showSource=true,
   showLinks=true,
   children=null,
   className='',
@@ -361,11 +360,12 @@ export function WorkSummaryCard({
   const copy=useUiCopy();
   const safeRelations=safeRelationLinksOf(relationLinks,copy.work.relatedText);
   const safeLinks=safeExternalLinksOf(links,copy.work.viewLinks);
+  const sourceLabel=String(source||'').trim()||'來源資料缺失';
   return <article className={'scope-inline-card scope-work-summary '+className+(onClickCapture?' is-inline-editable':'')} onClick={onClick||undefined} onClickCapture={onClickCapture}>
     <header className="scope-culture-work-heading">
       <div>
         {kicker?<p className="loc-eyebrow scope-card-kicker">{kicker}</p>:null}
-        {(scopeId||showSource&&source)?<p className="loc-eyebrow">{[scopeId,showSource?source:''].filter(Boolean).join(' · ')}</p>:null}
+        <p className="loc-eyebrow">{[scopeId,sourceLabel].filter(Boolean).join(' · ')}</p>
         {titleEditor||(titleHref
           ?<a href={titleHref} className="scope-article-title-link"><strong>{title??copy.work.untitled}</strong></a>
           :<strong>{title??copy.work.untitled}</strong>)}
