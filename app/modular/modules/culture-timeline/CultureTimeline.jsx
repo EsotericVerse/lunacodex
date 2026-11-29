@@ -21,6 +21,7 @@ const EMPTY_FOCUS=Object.freeze({});
 const EMPTY_HIDDEN_DATES=Object.freeze([]);
 const EMPTY_EXTRA_GROUPS=Object.freeze([]);
 const EMPTY_ERA_COLORS=new Map();
+const EMPTY_ERA_VISUALS=Object.freeze({colors:EMPTY_ERA_COLORS,backgrounds:EMPTY_ITEMS});
 function defaultTimelineLabel(item,index){
   return item?.display_label||item?.name||item?.title||item?.period||'項目 '+(index+1);
 }
@@ -386,8 +387,10 @@ export default function CultureTimeline({
   },focus,labels),[visibleItems,labelOf,focus,labels,compactHierarchy]);
   // Background items are paint-only; they never enter selection, group
   // hierarchy, fallback records or editing. Use the same Era palette on both rivers.
-  const eraVisuals=useMemo(()=>cultureEraVisuals(mode==='trace'?visibleItems:eraRanges),
-    [visibleItems,eraRanges,mode]);
+  const paintEraVisuals=!editable&&(!compactHierarchy||paintEraBackground);
+  const eraVisuals=useMemo(()=>paintEraVisuals
+    ?cultureEraVisuals(mode==='trace'?visibleItems:eraRanges):EMPTY_ERA_VISUALS,
+    [visibleItems,eraRanges,mode,paintEraVisuals]);
   const paintRows=useMemo(()=>{
     if(editable||(compactHierarchy&&!paintEraBackground))return rows;
     const source=mode==='trace'?visibleItems:eraRanges;
