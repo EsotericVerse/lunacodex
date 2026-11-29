@@ -93,7 +93,7 @@ export default function ScopeEditableBlocks({
   const [message,setMessage]=useState('');
   const [editMode,setEditMode]=useState(Boolean(startInEditMode));
   const editingContent=Boolean(homeEditActive||(!isScopeHomepageBlock&&editMode)||authorizedByParent);
-  const homePageTurn=['loc','lo3rwang'].includes(scopeId)&&pageName==='index'&&explicitEditButton;
+  const homePageTurn=['loc','lo3rwang','lrunes'].includes(scopeId)&&pageName==='index'&&explicitEditButton;
   const wantsHomeEditor=homePageTurn&&editingContent;
   const [homeTurned,setHomeTurned]=useState(false);
   const [homeDraftComponent,setHomeDraftComponent]=useState(null);
@@ -258,7 +258,7 @@ export default function ScopeEditableBlocks({
   const SlotTag=slotTag==='header'?'header':'section';
   // Only the LOC/Author homepage receives motion. The unified
   // BlockNote draft view remains exactly as before, with no animated ancestors.
-  const motionHome=pageName==='index'&&['loc','lo3rwang'].includes(scopeId)&&SlotTag==='section';
+  const motionHome=pageName==='index'&&['loc','lo3rwang','lrunes'].includes(scopeId)&&SlotTag==='section';
   const HomeDisplayTag=motionHome?motion.section:SlotTag;
   // Invoke the supplied display as a React component, never as a plain function.
   // Its returned Fragment must have its own owner beneath motion.section.
