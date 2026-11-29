@@ -149,4 +149,11 @@ test('Time management Era river uses the same Theme-aware Era color bands as Cul
   assert.match(timeline,/compactHierarchy&&!paintEraBackground/);
   assert.match(timeline,/paintCultureRows\(rows,cultureEraVisuals\(source\)\)/);
   assert.match(palette,/scope-era-background/);
+  assert.match(palette,/color:colors\.get\(key\)/);
+  assert.match(timeline,/eraBackgrounds\.map\(band=>/);
+  assert.match(timeline,/eraColors\.get\(colorKey\)/);
+  const css=await source('app/styles/scope-system.css');
+  assert.match(css,/\.scope-time-recovery-era-background/);
+  assert.match(css,/\.scope-time-recovery-item\.scope-era-era/);
+  assert.match(css,/\.scope-time-recovery-item\.scope-era-period/);
 });
