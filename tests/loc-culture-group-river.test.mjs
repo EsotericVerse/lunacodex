@@ -106,8 +106,8 @@ test('LOC Culture category label expands Source children while the right icon op
   assert.match(reader,/queryLocCultureArticleList/);
   assert.match(reader,/文章列表/);
   assert.doesNotMatch(reader,/selectedSourceScopes/);
-  assert.match(timeline,/data-culture-action='expand-source'/);
-  assert.match(timeline,/data-culture-action='open-articles'/);
+  assert.match(timeline,/button\.dataset\.cultureAction='expand-source'/);
+  assert.match(timeline,/open\.dataset\.cultureAction='open-articles'/);
   assert.match(timeline,/event\.stopPropagation\(\);\s*onGroupToggleRef\.current\?\.\(id\)/);
   assert.match(timeline,/event\.stopPropagation\(\);onGroupSelectRef\.current\?\.\(id\)/);
   const articleQuery=action.slice(action.indexOf('export async function queryLocCultureArticleList'),
@@ -116,6 +116,6 @@ test('LOC Culture category label expands Source children while the right icon op
   assert.match(articleQuery,/union all/);
   assert.match(articleQuery,/g\.culture/);
   assert.match(articleQuery,/g\.site in/);
-  assert.match(articleQuery,/g\.list,g\.extract/);
+  assert.match(articleQuery,/list_enabled,\$\{extractColumn\} as extract_enabled/);
   assert.match(articleQuery,/nextOffset/);
 });
