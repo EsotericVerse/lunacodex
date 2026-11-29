@@ -185,18 +185,20 @@ export async function queryLocCultureArticleList(args={}){
     const namespace=port.namespace||(port.engine==='postgres'?'silver':'dbo');
     const cultureEnabled=port.engine==='mssql'?sql`g.culture=1`:sql`g.culture=true`;
     const siteValues=sql.join(sites.map(site=>sql`${site}`),sql`, `);
+    const listColumn=sql.ref('g.list'),extractColumn=sql.ref('g.extract');
     const branches=members.map(scope=>{
       const table=sql.ref(portableRelation(scope+'_galaxy',port.engine,namespace));
       const datePredicate=sql`(${sql.join(windows.map(range=>
         sql`(g.date >= ${range.startDate} and g.date <= ${range.endDate})`
       ),sql` or `)})`;
       return sql`select ${scope} as scope_id,g.uid,g.title,
-        g.date as article_date,g.createtime,g.site,g.list,g.extract
+        g.date as article_date,g.createtime,g.site,
+        ${listColumn} as list_enabled,${extractColumn} as extract_enabled
         from ${table} as g
         where ${cultureEnabled} and g.date is not null
           and g.site in (${siteValues}) and ${datePredicate}`;
     });
-    const union=sql`select scope_id,uid,title,article_date,createtime,site,list,extract
+    const union=sql`select scope_id,uid,title,article_date,createtime,site,list_enabled,extract_enabled
       from (${sql.join(branches,sql` union all `)}) as loc_culture_articles
       order by article_date desc,createtime desc,scope_id asc,uid asc`;
     const result=port.engine==='mssql'
@@ -205,8 +207,8 @@ export async function queryLocCultureArticleList(args={}){
     const rows=Array.isArray(result.rows)?result.rows:[];
     const hasMore=rows.length>pageSize;
     const visible=rows.slice(0,pageSize).map(row=>{
-      const hidden=row.list===false||row.list===0||row.list==='0'||row.list==='false';
-      const extract=row.extract===true||row.extract===1||row.extract==='1'||row.extract==='true';
+      const hidden=row.list_enabled===false||row.list_enabled===0||row.list_enabled==='0'||row.list_enabled==='false';
+      const extract=row.extract_enabled===true||row.extract_enabled===1||row.extract_enabled==='1'||row.extract_enabled==='true';
       const articleDate=row.article_date instanceof Date
         ?row.article_date.toISOString().slice(0,10):String(row.article_date||'').slice(0,10);
       return {
