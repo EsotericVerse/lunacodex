@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createNewKeywordDiscovery} from '../app/loc/keywords/discovery.mjs';
+import {keywordScanText} from '../app/loc/keywords/content-filter.mjs';
+import {keywordDiscoveryText} from '../app/loc/keywords/discovery-filter.mjs';
 import {planKeywordTotalWrites} from '../app/loc/keywords/sql-service.mjs';
 import {createItemCountAccumulator,analyzeItemKeywordCounts} from '../app/loc/keywords/item-count-analysis.mjs';
 import {compileKeywordLiteralMatcher} from '../app/loc/keywords/literal-matcher.mjs';
@@ -166,19 +168,74 @@ test('Sparse Pattern matching preserves overlap counts and Unicode fallback',()=
   assert.deepEqual(big.countMatches('稀有詞042稀有詞042'),[['稀有詞042',2]]);
 });
 
-test('discovery retains single-use terms and question punctuation without weighting',()=>{
+test('keyword discovery keeps only 2–4 character Han words and filters noise',()=>{
   const discovery=createNewKeywordDiscovery([]);
-  discovery.consume([{uid:'GALA0001',title:'月光',content:'我很好？'},
-    {uid:'GALA0002',title:'標題',content:'我很好！'}]);
+  discovery.consume([
+    {uid:'GALA0001',title:'月光',content:'我很好？作者來自於台灣！你我他'},
+    {uid:'GALA0002',title:'標題',content:'月光與星火；等等。一見鍾情三重奏'}
+  ]);
   const results=discovery.finish();
   const words=new Set(results.candidates.map(row=>row.word));
   assert.equal(results.read,2);
-  assert.ok(words.has('?'));
-  assert.ok(words.has('!'));
   assert.ok(words.has('月光'));
-  assert.ok(words.has('？'.normalize('NFKC')));
-  assert.equal(results.candidates.some(row=>row.documents===1),true);
+  assert.ok(words.has('很好'));
+  assert.ok(words.has('台灣'));
+  assert.ok(words.has('星火'));
+  assert.ok(words.has('一見鍾情'));
+  assert.ok(words.has('三重奏'));
+  assert.ok(!words.has('月光星火'));
+  assert.ok(!words.has('很好作者'));
+  assert.ok(!words.has('見鍾情'));
+  for(const excluded of ['我','我很','你我他','作者','來自於','等等','?','!','？','！','；'])
+    assert.ok(!words.has(excluded),'unexpected discovery candidate: '+excluded);
+  assert.ok(results.candidates.every(row=>{
+    const length=Array.from(row.word).length;
+    return length>=2&&length<=4&&/^\p{Script=Han}+$/u.test(row.word);
+  }));
   assert.ok(results.candidates.every(row=>!Object.hasOwn(row,'score')));
+});
+
+test('keyword discovery accepts useful Latin tags and keeps language groups separate',()=>{
+  const discovery=createNewKeywordDiscovery([]);
+  discovery.consume([{
+    uid:'GALA0003',title:'月光',
+    content:'Meta Tags: pop, kpop, Mandopop, J-Pop, K-Pop, synthwave, city pop, progressive rock, art pop.'
+  }]);
+  const results=discovery.finish();
+  const words=new Map(results.candidates.map(row=>[row.word,row.language]));
+  for(const word of ['pop','kpop','mandopop','jpop','synthwave','city','progressive','rock','art','city pop','progressive rock','art pop'])
+    assert.equal(words.get(word),'latin',word+' should be a Latin candidate');
+  assert.equal(results.languageCounts.latin,[...words.values()].filter(language=>language==='latin').length);
+  assert.equal(words.has('meta'),false);
+  assert.equal(words.has('tags'),false);
+  assert.equal(words.has('nor'),false);
+  assert.equal(words.has('name'),false);
+  assert.equal(words.has('and'),false);
+  assert.equal(words.has('to'),false);
+  assert.equal(words.has('the'),false);
+  assert.equal(results.candidates.find(row=>row.word==='月光')?.language,'zh');
+});
+
+test('discovery-only HTML residue filtering does not discard ordinary Latin words',()=>{
+  const row={title:'',content:'<div class="hero">pop kpop</div> &amp;lt;span data-testid="sample"&amp;gt;synthwave&amp;lt;/span&amp;gt; className aria-label &amp;#x3c;script&amp;#x3e;function test(){}'};
+  const text=keywordDiscoveryText(row);
+  const discovery=createNewKeywordDiscovery([]);
+  discovery.consume([row]);
+  const words=new Set(discovery.finish().candidates.map(row=>row.word));
+  assert.ok(words.has('pop'));
+  assert.ok(words.has('kpop'));
+  assert.ok(words.has('synthwave'));
+  for(const noise of ['hero','div','span','class','classname','data','testid','aria','label'])
+    assert.equal(words.has(noise),false,'HTML residue must not be suggested: '+noise);
+  assert.ok(!text.includes('class='));
+  assert.ok(!text.includes('data-testid'));
+});
+
+test('discovery punctuation cleanup does not change the shared rule-parser text projection',()=>{
+  const source='作者：月光？NOR火焰 AND星火 TO月亮 NAME';
+  const row={title:'',content:source};
+  assert.equal(keywordScanText(row),source);
+  assert.equal(keywordDiscoveryText(row),'作者 月光 NOR火焰 AND星火 TO月亮 NAME');
 });
 
 test('keyword aggregate writes normalize repeated physical Item UIDs',()=>{
