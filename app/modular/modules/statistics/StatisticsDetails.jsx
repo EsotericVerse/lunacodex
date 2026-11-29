@@ -11,10 +11,9 @@ export default function StatisticsDetails({children,summary=null,className='scop
   return <details className={className} onToggle={event=>{const next=event.currentTarget.open;setOpen(next);if(next)onOpen?.();}}>
     <summary>{summary??<UiText id="uiExtra.statisticsView.viewDetails"/>}</summary>
     {open?<motion.div className="scope-stat-details__content"
-      initial={reduceMotion?false:{opacity:0,y:8,height:0}}
-      animate={{opacity:1,y:0,height:'auto'}}
-      transition={{duration:reduceMotion?0:.24,ease:'easeOut'}}
-      style={{overflow:'hidden'}}>
+      initial={reduceMotion?false:{opacity:0,y:7}}
+      animate={{opacity:1,y:0}}
+      transition={{duration:reduceMotion?0:.2,ease:'easeOut'}}>
       {typeof children==='function'?children():children}
     </motion.div>:null}
   </details>;
