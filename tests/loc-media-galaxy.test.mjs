@@ -25,4 +25,3 @@ test('media link accepts a public URL and rejects legacy Lucus UID input',()=>{
   assert.throws(()=>prepareManagedKyselyWrite({payload:{p_table:table,
     p_operation:'append_media_link',p_values:{article_uid:'AbCd1234',media_uid:'EfGh5678'}}}),/Invalid LOC media URL/);
 });
-
