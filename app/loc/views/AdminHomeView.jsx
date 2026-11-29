@@ -7,8 +7,7 @@ import {useEditDock} from '../../modular/edit-dock';
 import {editorSessionStatus} from '../auth/edit-session-ttl.mjs';
 import {FeaturePage} from '../../modular/ui';
 import ManagementWorkspaceFrame from '../management/ManagementWorkspaceFrame';
-import ManagementNetworkNav from '../../modular/ManagementNetworkNav';
-import {ManagementSectionTransition,useManagementSection} from '../../modular/ManagementSectionNav';
+import ManagementSectionNav,{ManagementSectionTransition,useManagementSection} from '../../modular/ManagementSectionNav';
 import PanelLoading from '../ui/PanelLoading';
 // People and Group Registry operations live in the Group Management page.
 
@@ -37,6 +36,7 @@ export default function AdminHomeView({scopeGroup}){
   const [signInError,setSignInError]=useState('');
   const canManage=Boolean(account.user&&!account.loading&&!account.permissionLoading&&account.canLocAccessSync('global'));
   const [section,setSection]=useManagementSection(ADMIN_OPTIONS,'network');
+  const selectedOption=ADMIN_OPTIONS.find(option=>option.value===section)||ADMIN_OPTIONS[0];
   const switchSection=next=>{
     if(next===section)return;
     // No Next.js navigation: update the right-hand panel immediately in React.
@@ -88,10 +88,10 @@ export default function AdminHomeView({scopeGroup}){
   const authPending=account.loading||account.permissionLoading;
   return <FeaturePage featureId="admin">
     <ManagementWorkspaceFrame level="admin" title="系統管理">
-      <ManagementNetworkNav id="admin-sections" title="系統管理" panelId="admin-management-panel"
+      <ManagementSectionNav id="admin-sections" title="系統管理" panelId="admin-management-panel"
         items={ADMIN_OPTIONS} value={section} onChange={switchSection} mobileSelect/>
       <div className="management-workspace-panel" id="admin-management-panel" role="region"
-        aria-labelledby="admin-sections-selected-title">
+        aria-labelledby={'admin-sections-option-'+selectedOption.value}>
         {authPending?<p className="scope-status" role="status">{UI_COPY.admin?.checking||'正在確認管理權限…'}</p>
           :loginDenied||!canManage?<section className="loc-card scope-feature-card">
             <p role="alert">{signInError||account.error||(account.user
