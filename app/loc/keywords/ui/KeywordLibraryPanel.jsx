@@ -13,6 +13,7 @@ import FlowProgress from '../../../modular/FlowProgress';
 import {keywordClassState,invalidateKeywordClass} from '../class-state.mjs';
 import {classSkipArticleWords} from '../class-exceptions.mjs';
 import {existingKeywordSet,createDiscoveryKnownMatcher} from '../discovery.mjs';
+import {isKeywordDiscoveryWord} from '../discovery-filter.mjs';
 
 const LazyKeywordNetworkEditor=lazy(()=>import('./KeywordNetworkEditor'));
 function KeywordNetworkEditor(props){return <Suspense fallback={null}><LazyKeywordNetworkEditor {...props}/></Suspense>;}
@@ -66,6 +67,8 @@ export default function KeywordLibraryPanel({scopeId,account}){
   const [progress,setProgress]=useState(null);
   const [discovery,setDiscovery]=useState(null);
   const [discoveryPage,setDiscoveryPage]=useState(1);
+  const [discoveryLength,setDiscoveryLength]=useState(2);
+  const [discoveryLanguage,setDiscoveryLanguage]=useState('zh');
   const [discoveryProgress,setDiscoveryProgress]=useState(null);
   const [discoveryBusy,setDiscoveryBusy]=useState(false);
   const discoveryAbort=useRef(null);
@@ -517,7 +520,7 @@ export default function KeywordLibraryPanel({scopeId,account}){
     if(discoveryBusy||busy||loading)return;
     const controller=new AbortController();
     discoveryAbort.current=controller;
-    setWorkspace('analysis');setDiscovery(null);setDiscoveryPage(1);setDiscoveryProgress(null);
+    setWorkspace('analysis');setDiscovery(null);setDiscoveryPage(1);setDiscoveryLength(2);setDiscoveryLanguage('zh');setDiscoveryProgress(null);
     setDiscoveryBusy(true);setError('');setNotice('');
     try{
       const {suggestNewKeywords}=await import('../discovery-runner.mjs');
@@ -616,12 +619,27 @@ export default function KeywordLibraryPanel({scopeId,account}){
   const selectedClass=activeClass;
   const allClassNodes=[...tree.index.values()].filter(x=>x.type==='class');
   const knownTerms=existingKeywordSet(workspace==='analysis'&&discovery?rows:[]);
-  const suggestedCandidates=(workspace==='analysis'?discovery?.candidates||[]:[]).filter(item=>
-    !knownTerms.has(String(item.word||'').normalize('NFKC').trim().toLocaleLowerCase()));
+  const suggestedCandidates=(workspace==='analysis'?discovery?.candidates||[]:[]).filter(item=>{
+    const word=String(item.word||'').normalize('NFKC').trim().toLocaleLowerCase('zh-Hant');
+    return isKeywordDiscoveryWord(word)&&!knownTerms.has(word);
+  });
+  const chineseCandidates=suggestedCandidates.filter(item=>item.language==='zh');
+  const latinCandidates=suggestedCandidates.filter(item=>item.language==='latin');
+  const languageCounts=[
+    {language:'zh',label:'中文',count:chineseCandidates.length},
+    {language:'latin',label:'英文／拉丁字母（3+）',count:latinCandidates.length}
+  ];
+  const suggestionLengthCounts=[2,3,4].map(length=>({
+    length,count:chineseCandidates.filter(item=>Array.from(String(item.word||'')).length===length).length
+  }));
+  const languageCandidates=discoveryLanguage==='zh'?chineseCandidates:latinCandidates;
+  const activeCandidates=discoveryLanguage==='zh'
+    ?languageCandidates.filter(item=>Array.from(String(item.word||'')).length===discoveryLength)
+    :languageCandidates;
   const suggestionPageSize=20;
-  const suggestionPages=Math.max(1,Math.ceil(suggestedCandidates.length/suggestionPageSize));
+  const suggestionPages=Math.max(1,Math.ceil(activeCandidates.length/suggestionPageSize));
   const currentSuggestionPage=Math.min(discoveryPage,suggestionPages);
-  const visibleSuggestions=suggestedCandidates.slice(
+  const visibleSuggestions=activeCandidates.slice(
     (currentSuggestionPage-1)*suggestionPageSize,currentSuggestionPage*suggestionPageSize)
     .map(term=>({...term,knownParts:knownSuggestionMatcher?.(term.word)||[]}));
   // Keep vis-network's data stable while typing in the adjacent inspector.
@@ -905,7 +923,21 @@ export default function KeywordLibraryPanel({scopeId,account}){
           </p>}
         </details>
         {suggestedCandidates.length?<div>
-          <ol className="scope-keyword-discovery-results" start={(currentSuggestionPage-1)*suggestionPageSize+1}>
+          <div className="scope-preview-links" role="group" aria-label="依語言篩選候選詞">
+            {languageCounts.map(({language,label,count})=><button key={language} type="button"
+              className="loc-button" aria-pressed={discoveryLanguage===language}
+              onClick={()=>{setDiscoveryLanguage(language);setDiscoveryPage(1);}}>
+              {label}（{count.toLocaleString()}）
+            </button>)}
+          </div>
+          {discoveryLanguage==='zh'?<div className="scope-preview-links" role="group" aria-label="依中文字數篩選候選詞">
+            {suggestionLengthCounts.map(({length,count})=><button key={length} type="button"
+              className="loc-button" aria-pressed={discoveryLength===length}
+              onClick={()=>{setDiscoveryLength(length);setDiscoveryPage(1);}}>
+              {length===2?'兩字詞':length===3?'三字詞':'四字詞'}（{count.toLocaleString()}）
+            </button>)}
+          </div>:null}
+          {activeCandidates.length?<ol className="scope-keyword-discovery-results" start={(currentSuggestionPage-1)*suggestionPageSize+1}>
             {visibleSuggestions.map(term=><li key={term.word}>
               <strong>{term.word}</strong>
               {!discovery.cachedOnly?<span className="scope-status"> · {Number(term.documents||0).toLocaleString()} 篇</span>:null}
@@ -918,8 +950,8 @@ export default function KeywordLibraryPanel({scopeId,account}){
                 {term.sample?<p className="scope-status">{term.sample}</p>:null}
               </details>:null}
             </li>)}
-          </ol>
-          {suggestionPages>1?<div className="scope-preview-links" role="navigation" aria-label="建議關鍵詞分頁">
+          </ol>:<p className="scope-status">{discoveryLanguage==='zh'?'這個詞長':'英文／拉丁字母'}目前沒有符合條件的候選詞。</p>}
+          {activeCandidates.length&&suggestionPages>1?<div className="scope-preview-links" role="navigation" aria-label="建議關鍵詞分頁">
             <button type="button" className="loc-button" disabled={currentSuggestionPage===1}
               onClick={()=>setDiscoveryPage(page=>Math.max(1,page-1))}>上一頁</button>
             <span className="scope-status">第 {currentSuggestionPage} / {suggestionPages} 頁 · 每頁 {suggestionPageSize} 筆</span>
