@@ -96,11 +96,23 @@ test('React Motion timing follows the published LOC timing scale',async()=>{
   assert.match(css,/--loc-motion-ease:cubic-bezier\(\.22,1,\.36,1\)/);
 });
 
-test('Management graph uses vis-network and reads all colors from active theme tokens',async()=>{
-  const graph=await source('app/modular/ManagementVisNetwork.jsx');
-  assert.match(graph,/import\('vis-network\/esnext'\)/);
-  assert.match(graph,/--loc-accent/);
-  assert.doesNotMatch(graph,/#(?:[0-9a-f]{3,8})\b|rgba\(/i);
+test('Management workspaces use the shared React section navigator, not a vis-network menu',async()=>{
+  const paths=[
+    'app/loc/views/AdminHomeView.jsx',
+    'app/loc/search/SearchManagement.jsx',
+    'app/loc/source/LocSourceManagement.jsx',
+    'app/loc/scope/ScopeManagement.jsx'
+  ];
+  for(const path of paths){
+    const component=await source(path);
+    assert.match(component,/ManagementSectionNav/);
+    assert.doesNotMatch(component,/ManagementNetworkNav|ManagementVisNetwork/);
+    assert.match(component,/aria-labelledby=\{['"][^'"]*-option-/);
+  }
+  const nav=await source('app/modular/ManagementSectionNav.jsx');
+  assert.match(nav,/management-section-nav__items/);
+  assert.match(nav,/aria-pressed=\{selected\}/);
+  assert.match(nav,/mobileSelect/);
 });
 
 test('LOC management uses React selectors for the Time and Space Lucus hierarchies',async()=>{
