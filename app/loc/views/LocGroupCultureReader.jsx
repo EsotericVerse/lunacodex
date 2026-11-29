@@ -72,7 +72,10 @@ export default function LocGroupCultureReader(){
 
   useEffect(()=>{
     mounted.current=true;
-    return()=>{mounted.current=false;sequence.current++;};
+    return()=>{
+      mounted.current=false;sequence.current++;
+      articleSequence.current++;fullSequence.current++;
+    };
   },[]);
 
   const eras=useMemo(()=>buildLocEraIndex(indexRows),[indexRows]);
@@ -142,6 +145,7 @@ export default function LocGroupCultureReader(){
     if(!selectedSource)return undefined;
     let active=true;
     const request=++articleSequence.current;
+    fullSequence.current++;
     setArticleRows(EMPTY);setArticleOffset(0);setArticleHasMore(false);
     setArticleError('');setArticlesPending(true);
     setFullArticleKey('');setFullDetail(null);setFullPending(false);setFullError('');
@@ -162,6 +166,7 @@ export default function LocGroupCultureReader(){
     return()=>{
       active=false;
       if(articleSequence.current===request)articleSequence.current++;
+      fullSequence.current++;
     };
   },[selectedSource,rangeWindows]);
 
