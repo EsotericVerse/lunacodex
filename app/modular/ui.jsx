@@ -196,6 +196,7 @@ function ArticleRelationNavigation({
   const above=links.filter(link=>String(link.id||'').startsWith('source:'));
   const below=links.filter(link=>String(link.id||'').startsWith('target:'));
   const originals=externalLinks.filter(link=>!String(link.id||'').startsWith('media:'));
+  const mediaLinks=externalLinks.filter(link=>String(link.id||'').startsWith('media:'));
   const {scopeId:currentScopeId}=useScopeRuntime();
   const scope=articleScopeId||currentScopeId;
   const day=String(articleDate||'').slice(0,10);
@@ -318,6 +319,9 @@ function ArticleRelationNavigation({
     {originals.length?row('文章原始網址',originals.map((item,index)=><a
       key={item.id||index} className="scope-article-context-link" href={externalLink(item)}
       target="_blank" rel="noopener noreferrer">{externalLink(item)}</a>)):null}
+    {mediaLinks.length?row('媒體連結（MediaLink）',mediaLinks.map((item,index)=><a
+      key={item.id||index} className="scope-article-context-link" href={externalLink(item)}
+      target="_blank" rel="noopener noreferrer">{externalLink(item)}</a>)):null}
   </section>;
 }
 
@@ -371,6 +375,7 @@ export function WorkSummaryCard({
     </header>
     {hidden?<p className="scope-status">{copy.work.hidden}</p>:null}
     {body?<p className="scope-culture-work-meta-description">{body}</p>:null}
+    {children}
     {!detailReading&&safeRelations.length?<div className="scope-result-links scope-work-relations">
       {safeRelations.map((link,index)=><ScopeLink key={link.id||link.href||index} href={String(link.href||'').trim()}>{link.label||copy.format.relatedText(index+1)}</ScopeLink>)}
     </div>:null}
@@ -385,7 +390,6 @@ export function WorkSummaryCard({
       relatedStatistics={relatedStatistics} articleScopeId={articleScopeId} articleDate={articleDate}
       articleCreateTime={articleCreateTime}
       tracePlace={tracePlace} traceHref={traceHref} locationName={locationName}/>:null}
-    {children}
   </article>;
 }
 
