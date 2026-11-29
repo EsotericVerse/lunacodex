@@ -95,3 +95,27 @@ test('LOC public Culture uses the merged double river and era navigation without
   assert.match(timeline,/heightVariant==='double'\?null:windowStart/);
   assert.match(timeline,/Culture Era viewport update failed/);
 });
+
+
+test('LOC Culture category label expands Source children while the right icon opens articles',async()=>{
+  const reader=await readFile(new URL('../app/loc/views/LocGroupCultureReader.jsx',import.meta.url),'utf8');
+  const timeline=await readFile(new URL('../app/modular/modules/culture-timeline/CultureTimeline.jsx',import.meta.url),'utf8');
+  const action=await readFile(new URL('../app/loc/actions/culture/queries.mjs',import.meta.url),'utf8');
+  assert.match(reader,/onGroupToggle=\{toggleSource\}/);
+  assert.match(reader,/onGroupSelect=\{selectSource\}/);
+  assert.match(reader,/queryLocCultureArticleList/);
+  assert.match(reader,/文章列表/);
+  assert.doesNotMatch(reader,/selectedSourceScopes/);
+  assert.match(timeline,/data-culture-action='expand-source'/);
+  assert.match(timeline,/data-culture-action='open-articles'/);
+  assert.match(timeline,/event\.stopPropagation\(\);\s*onGroupToggleRef\.current\?\.\(id\)/);
+  assert.match(timeline,/event\.stopPropagation\(\);onGroupSelectRef\.current\?\.\(id\)/);
+  const articleQuery=action.slice(action.indexOf('export async function queryLocCultureArticleList'),
+    action.indexOf('export async function queryCulture(args'));
+  assert.match(articleQuery,/locCultureMemberScopes\(\)/);
+  assert.match(articleQuery,/union all/);
+  assert.match(articleQuery,/g\.culture/);
+  assert.match(articleQuery,/g\.site in/);
+  assert.match(articleQuery,/g\.list,g\.extract/);
+  assert.match(articleQuery,/nextOffset/);
+});
