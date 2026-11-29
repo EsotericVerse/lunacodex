@@ -136,12 +136,13 @@ test('shared article cards put relationships after the body and render URL and M
 
 
 test('all shared article readers show Galaxy site source, including ordinary Search and Trace results',async()=>{
-  const [ui,search,trace,culture,reader]=await Promise.all([
+  const [ui,search,trace,culture,reader,scopeReader]=await Promise.all([
     readFile(new URL('../app/modular/ui.jsx',import.meta.url),'utf8'),
     readFile(new URL('../app/modular/features/Search.jsx',import.meta.url),'utf8'),
     readFile(new URL('../app/modular/features/trace/TracePlaceResults.jsx',import.meta.url),'utf8'),
     readFile(new URL('../app/modular/features/Culture.jsx',import.meta.url),'utf8'),
-    readFile(new URL('../app/loc/views/LocGroupCultureReader.jsx',import.meta.url),'utf8')
+    readFile(new URL('../app/loc/views/LocGroupCultureReader.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/loc/views/CulturePublicReader.jsx',import.meta.url),'utf8')
   ]);
   assert.ok(ui.includes("const sourceLabel=String(source||'').trim()||'來源資料缺失'"));
   assert.ok(ui.includes('<p className="loc-eyebrow">{[scopeId,sourceLabel].filter(Boolean).join(\' · \')}</p>'));
@@ -150,4 +151,5 @@ test('all shared article readers show Galaxy site source, including ordinary Sea
   assert.ok(trace.includes("source={article?.site||row.site||sourceName||''}"));
   assert.ok(culture.includes("source={detail?.site||work.site||''}"));
   assert.ok(reader.includes("source={detail?.site||row.site||''}"));
+  assert.ok(scopeReader.includes("source={fullDetail.site||''}"));
 });
