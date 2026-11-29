@@ -3,8 +3,7 @@
 import dynamic from 'next/dynamic';
 import LocManagementWorkspace from '../management/LocManagementWorkspace';
 import ManagementWorkspaceFrame from '../management/ManagementWorkspaceFrame';
-import ManagementNetworkNav from '../../modular/ManagementNetworkNav';
-import {ManagementSectionTransition,useManagementSection} from '../../modular/ManagementSectionNav';
+import ManagementSectionNav,{ManagementSectionTransition,useManagementSection} from '../../modular/ManagementSectionNav';
 import {useEditDock} from '../../modular/edit-dock';
 import {useVerifiedManagementGrants} from '../management/ManagementAccess';
 import PanelLoading from '../ui/PanelLoading';
@@ -27,17 +26,18 @@ export default function LocSourceManagement(){
   // whether privileged editors mount, not whether the menu exists.
   const sections=[...OPTIONS,SOURCE_OPTION];
   const [section,setSection]=useManagementSection(sections,'directory');
+  const selectedOption=sections.find(option=>option.value===section)||sections[0];
   const editDock=useEditDock();
   return <LocManagementWorkspace featureId="culture" navId="loc-source-sections" item={ITEM} standalone>
     <ManagementWorkspaceFrame level="group" title="群組管理">
-      <ManagementNetworkNav id="loc-source-sections" title="群組管理" panelId="loc-source-panel"
+      <ManagementSectionNav id="loc-source-sections" title="群組管理" panelId="loc-source-panel"
         items={sections} value={section} onChange={next=>{
           if(next===section)return;
           if(editDock?.active)editDock.switchSection(next,setSection);
           else setSection(next);
         }}/>
       <div id="loc-source-panel" className="management-workspace-panel" role="region"
-        aria-labelledby="loc-source-sections-selected-title">
+        aria-labelledby={'loc-source-sections-option-'+selectedOption.value}>
         <ManagementSectionTransition value={section}>
         <ProtectedManagementSlot>
           {section==='directory'?<AdminRegistry/>:null}
