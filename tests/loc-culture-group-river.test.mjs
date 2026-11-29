@@ -129,7 +129,7 @@ test('shared article cards put relationships after the body and render URL and M
   assert.ok(start>=0&&end>start,'WorkSummaryCard source was found');
   assert.ok(card.indexOf('{children}')<card.indexOf('ArticleRelationNavigation'),
     'full article body children must precede relation navigation');
-  assert.match(ui,/const mediaLinks=externalLinks\\.filter\\(link=>String\\(link\\.id\\|\\|''\\)\\.startsWith\\('media:'\\)\\)/);
-  assert.match(ui,/row\\('文章原始網址'/);
-  assert.match(ui,/row\\('媒體連結（MediaLink）'/);
+  assert.ok(ui.includes("const mediaLinks=externalLinks.filter(link=>String(link.id||'').startsWith('media:'))"));
+  assert.ok(ui.includes("row('文章原始網址'"));
+  assert.ok(ui.includes("row('媒體連結（MediaLink）'"));
 });
