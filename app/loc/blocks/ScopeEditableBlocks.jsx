@@ -256,7 +256,7 @@ export default function ScopeEditableBlocks({
   }
   const movableSlots=!normalizedOrders.length&&allowDelete?slots.filter(slot=>slot.stored):[];
   const SlotTag=slotTag==='header'?'header':'section';
-  // Only the LOC/Author homepage receives motion. The unified
+  // LOC, Author and LRS Scope homepages share the same motion. The unified
   // BlockNote draft view remains exactly as before, with no animated ancestors.
   const motionHome=pageName==='index'&&['loc','lo3rwang','lrunes'].includes(scopeId)&&SlotTag==='section';
   const HomeDisplayTag=motionHome?motion.section:SlotTag;
