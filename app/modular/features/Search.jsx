@@ -1269,7 +1269,7 @@ export default function Search({managementMode:legacyManagementRoute=false}){
             ?(managementMode?scopeHref(scopeId,'search/manage')+'?identity='+encodeURIComponent(row.resourceId)+'&scope='+encodeURIComponent(row.scopeId):galaxyIdentityHref(row.scopeId,row.resourceId))
             :''}
           detailReading={readingDetail}
-          source={searchParams?.get('identity')?row.styleTagMatch?'':row.source:''}
+          source={readerRow?.site||row.source||row.site||''}
           date={row.date}
           body={''}
           hidden={false}
