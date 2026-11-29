@@ -79,13 +79,13 @@ export function sourceTreeChartRows(rows=[],taxonomy={},{
 }={}){
   const start=String(startDate||'').slice(0,10);
   const end=String(endDate||'').slice(0,10);
-  const bounded=/^\\d{4}-\\d{2}-\\d{2}$/.test(start)&&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(end)&&start<=end;
+  const bounded=/^\d{4}-\d{2}-\d{2}$/.test(start)&&
+    /^\d{4}-\d{2}-\d{2}$/.test(end)&&start<=end;
   const scoped=(Array.isArray(rows)?rows:[]).filter(row=>{
     if(row?.kind!=='source')return false;
     if(!bounded)return true;
     const day=String(row?.day||'').slice(0,10);
-    return /^\\d{4}-\\d{2}-\\d{2}$/.test(day)&&day>=start&&day<=end;
+    return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=start&&day<=end;
   });
   const model=sourceStatisticsTree(scoped,taxonomy);
   const labels=new Map((taxonomy?.tree||[]).map(node=>[
