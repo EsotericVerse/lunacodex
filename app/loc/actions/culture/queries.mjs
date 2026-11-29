@@ -165,6 +165,63 @@ export async function queryLocCultureDensity(args={}){
   });
 }
 
+// The LOC-wide source article reader uses one bounded UNION across published
+// member Scopes. It returns only GalaxyList fields; article bodies and relation
+// details are fetched later, only when a visitor opens one article.
+export async function queryLocCultureArticleList(args={}){
+  if(!exactKeys(args,['ranges','sites','offset','limit'])||!Array.isArray(args.sites))
+    throw Error('Invalid LOC Culture article list request');
+  const windows=dateWindows(args.ranges);
+  const sites=[...new Set(args.sites.map(value=>String(value??'').trim()).filter(Boolean))];
+  if(!sites.length||sites.length>200||sites.some(value=>value.length>120))
+    throw Error('Invalid LOC Culture source selection');
+  const offset=Number(args.offset||0);
+  const pageSize=Math.max(1,Math.min(50,Math.floor(Number(args.limit)||20)));
+  if(!Number.isSafeInteger(offset)||offset<0||offset>100000)
+    throw Error('Invalid LOC Culture article offset');
+  const members=locCultureMemberScopes();
+  if(!members.length)return {data:{rows:[],hasMore:false,nextOffset:null},count:null};
+  return withPublicLocRead({scope:'loc'},async(db,port)=>{
+    const namespace=port.namespace||(port.engine==='postgres'?'silver':'dbo');
+    const cultureEnabled=port.engine==='mssql'?sql`g.culture=1`:sql`g.culture=true`;
+    const siteValues=sql.join(sites.map(site=>sql`${site}`),sql`, `);
+    const branches=members.map(scope=>{
+      const table=sql.ref(portableRelation(scope+'_galaxy',port.engine,namespace));
+      const datePredicate=sql`(${sql.join(windows.map(range=>
+        sql`(g.date >= ${range.startDate} and g.date <= ${range.endDate})`
+      ),sql` or `)})`;
+      return sql`select ${scope} as scope_id,g.uid,g.title,
+        g.date as article_date,g.createtime,g.site,g.list,g.extract
+        from ${table} as g
+        where ${cultureEnabled} and g.date is not null
+          and g.site in (${siteValues}) and ${datePredicate}`;
+    });
+    const union=sql`select scope_id,uid,title,article_date,createtime,site,list,extract
+      from (${sql.join(branches,sql` union all `)}) as loc_culture_articles
+      order by article_date desc,createtime desc,scope_id asc,uid asc`;
+    const result=port.engine==='mssql'
+      ?await sql`${union} offset ${offset} rows fetch next ${pageSize+1} rows only`.execute(db)
+      :await sql`${union} limit ${pageSize+1} offset ${offset}`.execute(db);
+    const rows=Array.isArray(result.rows)?result.rows:[];
+    const hasMore=rows.length>pageSize;
+    const visible=rows.slice(0,pageSize).map(row=>{
+      const hidden=row.list===false||row.list===0||row.list==='0'||row.list==='false';
+      const extract=row.extract===true||row.extract===1||row.extract==='1'||row.extract==='true';
+      const articleDate=row.article_date instanceof Date
+        ?row.article_date.toISOString().slice(0,10):String(row.article_date||'').slice(0,10);
+      return {
+        key:'galaxy:'+String(row.scope_id||'')+':'+String(row.uid||''),
+        scope_id:String(row.scope_id||''),uid:String(row.uid||''),
+        title:hidden?'本文已隱藏':String(row.title||''),
+        date:hidden?'':articleDate,
+        createtime:row.createtime instanceof Date?row.createtime.toISOString():String(row.createtime||''),
+        site:String(row.site||''),hidden,extract
+      };
+    });
+    return {data:{rows:visible,hasMore,nextOffset:hasMore?offset+pageSize:null},count:null};
+  });
+}
+
 export async function queryCulture(args={}){
   if(!exactKeys(args,['p_scope_id','p_view','p_start','p_end','p_options'])||
     args.p_view!=='culture_list'||!exactKeys(args.p_options||{},['site','offset']))
