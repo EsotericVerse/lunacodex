@@ -147,7 +147,7 @@ test('Time management Era river uses the same Theme-aware Era color bands as Cul
   assert.match(culture,/compactHierarchy\s+paintEraBackground/);
   assert.match(timeline,/paintEraBackground=false/);
   assert.match(timeline,/compactHierarchy&&!paintEraBackground/);
-  assert.match(timeline,/paintCultureRows\(rows,cultureEraVisuals\(source\)\)/);
+  assert.match(timeline,/paintCultureRows\(rows,eraVisuals\)/);
   assert.match(palette,/scope-era-background/);
   assert.match(palette,/color:colors\.get\(key\)/);
   assert.match(timeline,/eraBackgrounds\.map\(band=>/);
