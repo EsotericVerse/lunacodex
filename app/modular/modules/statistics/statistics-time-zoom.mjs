@@ -240,11 +240,15 @@ export function recordScatterPair(records=[],fields=[],xKey='',yKey=''){
   return null;
 }
 
-export function compositionPercentages(distribution=[],maxVisible=7){
+export function compositionPercentages(distribution=[],maxVisible=Infinity){
   const rows=normalizeDistribution(distribution)
     .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));
   const total=rows.reduce((sum,row)=>sum+row.value,0);
-  const limit=Math.max(2,Math.min(12,Math.trunc(Number(maxVisible)||7)));
+  // Show every category by default. Aggregation is an explicit opt-in for
+  // compact charts, never a silent cap that hides major categories.
+  const limit=Number.isFinite(Number(maxVisible))
+    ?Math.max(2,Math.min(rows.length,Math.trunc(Number(maxVisible))||rows.length))
+    :rows.length;
   const visible=rows.slice(0,limit);
   const hidden=rows.slice(limit);
   const fields=[...visible];
@@ -256,17 +260,20 @@ export function compositionPercentages(distribution=[],maxVisible=7){
   return fields.map(row=>({...row,percent:total>0?row.value/total*100:0}));
 }
 
-// Keep the 100% denominator across every source category. To prevent a long
-// legend from swallowing the chart, retain the seven largest series and group
-// the rest as a truthful "其他" segment. The grouped segment remains inspectable.
-export function compositionTrendRows(rows=[],series=[],maxVisible=7){
+// Keep the 100% denominator across every source category. All categories are
+// visible by default; a caller may explicitly request a compact "其他" segment.
+export function compositionTrendRows(rows=[],series=[],maxVisible=Infinity){
   const time=Array.isArray(rows)?rows:[];
   const fields=(Array.isArray(series)?series:[])
     .filter(field=>field?.key&&time.some(row=>finiteMetric(row?.[field.key])>0))
     .map(field=>({...field,total:time.reduce((sum,row)=>sum+Math.max(0,Number(row?.[field.key])||0),0)}))
     .sort((a,b)=>b.total-a.total||String(a.label||a.key).localeCompare(String(b.label||b.key)));
   if(fields.length<2)return {rows:[],fields:[]};
-  const limit=Math.max(2,Math.min(12,Math.trunc(Number(maxVisible)||7)));
+  // Never silently truncate a hierarchy or source list. Compact mode is
+  // available only when the caller explicitly passes a finite limit.
+  const limit=Number.isFinite(Number(maxVisible))
+    ?Math.max(2,Math.min(fields.length,Math.trunc(Number(maxVisible))||fields.length))
+    :fields.length;
   const visible=fields.slice(0,limit);
   const hidden=fields.slice(limit);
   const outputFields=[
