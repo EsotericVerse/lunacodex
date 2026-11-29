@@ -89,6 +89,17 @@ test('composition normalizes every category to an exact 100 percent total',()=>{
   assert.equal(Math.round(grouped.reduce((sum,row)=>sum+row.percent,0)*100)/100,100);
 });
 
+test('composition shows every category by default and only groups when explicitly requested',()=>{
+  const rows=compositionPercentages(distribution(18));
+  assert.equal(rows.length,18);
+  assert.ok(rows.every(row=>!row.aggregated));
+  assert.equal(Math.round(rows.reduce((sum,row)=>sum+row.percent,0)*100)/100,100);
+  const compact=compositionPercentages(distribution(18),7);
+  assert.equal(compact.length,8);
+  assert.equal(compact.at(-1).aggregated,true);
+  assert.equal(compact.at(-1).items.length,11);
+});
+
 test('composition over time keeps a 100 percent denominator and groups overflow into Other',()=>{
   const sourceSeries=Array.from({length:10},(_,index)=>({
     key:'s'+index,label:'Source '+index
@@ -102,6 +113,25 @@ test('composition over time keeps a 100 percent denominator and groups overflow 
   const result=compositionTrendRows(sourceRows,sourceSeries,7);
   assert.equal(result.fields.length,8);
   assert.equal(result.fields.at(-1).aggregated,true);
+  for(const row of result.rows){
+    const percent=result.fields.reduce((sum,field)=>sum+row[field.dataKey],0);
+    assert.ok(Math.abs(percent-100)<1e-8);
+  }
+});
+
+test('composition over time retains every category unless compact mode is requested',()=>{
+  const sourceSeries=Array.from({length:18},(_,index)=>({
+    key:'s'+index,label:'Source '+index
+  }));
+  const sourceRows=Array.from({length:2},(_,period)=>({
+    period:'p'+period,
+    ...Object.fromEntries(sourceSeries.map((field,index)=>[
+      field.key,(18-index)*(period+1)
+    ]))
+  }));
+  const result=compositionTrendRows(sourceRows,sourceSeries);
+  assert.equal(result.fields.length,18);
+  assert.ok(result.fields.every(field=>!field.aggregated));
   for(const row of result.rows){
     const percent=result.fields.reduce((sum,field)=>sum+row[field.dataKey],0);
     assert.ok(Math.abs(percent-100)<1e-8);
