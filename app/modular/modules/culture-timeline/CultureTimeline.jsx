@@ -20,6 +20,7 @@ const EMPTY_ITEMS=Object.freeze([]);
 const EMPTY_FOCUS=Object.freeze({});
 const EMPTY_HIDDEN_DATES=Object.freeze([]);
 const EMPTY_EXTRA_GROUPS=Object.freeze([]);
+const EMPTY_ERA_COLORS=new Map();
 function defaultTimelineLabel(item,index){
   return item?.display_label||item?.name||item?.title||item?.period||'項目 '+(index+1);
 }
@@ -206,7 +207,7 @@ function makeTimelineGroups(rows,extraGroups,hasTimeKinds,editable,labels,onGrou
  * recover with an independently rendered time-axis instead of a blank panel.
  */
 function TimeLucusRecovery({rows,groups,windowStart,windowEnd,onToggle,onSelect,
-  eraColors=EMPTY_ITEMS,eraBackgrounds=EMPTY_ITEMS}){
+  eraColors=EMPTY_ERA_COLORS,eraBackgrounds=EMPTY_ITEMS}){
   const ordered=[...groups].sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
   const grouped=new Map();
   for(const item of rows){
