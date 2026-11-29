@@ -79,5 +79,8 @@ test('Scope Culture restores two independent rivers and the suggested-Lucus lane
   assert.match(groupReader,/CultureTimeline/);
   const action=await source('app/loc/actions/culture/queries.mjs');
   assert.match(action,/params\.get\('ranges'\)/);
-  assert.match(action,/for\(const window of windows\)/);
+  assert.match(action,/start:windows\[0\]\.startDate,end:windows\.at\(-1\)\.endDate/);
+  assert.match(action,/matchingWindows=windows\.filter/);
+  assert.match(action,/sql\.join\(matchingWindows\.map/);
+  assert.doesNotMatch(action,/for\(const window of windows\)/);
 });
