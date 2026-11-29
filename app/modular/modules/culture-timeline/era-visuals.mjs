@@ -22,6 +22,7 @@ export function cultureEraVisuals(eraRows=[]){
     if(seen.has(id))continue;
     seen.add(id);
     backgrounds.push({id,type:'background',start,end,content:'',
+      color:colors.get(key),
       className:'scope-era-background',style:'--culture-era-color:'+colors.get(key)+';',
       selectable:false,editable:false});
   }
