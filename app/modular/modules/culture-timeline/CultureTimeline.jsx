@@ -205,7 +205,8 @@ function makeTimelineGroups(rows,extraGroups,hasTimeKinds,editable,labels,onGrou
  * Date hierarchy. If the vis canvas has no measurable labels or items,
  * recover with an independently rendered time-axis instead of a blank panel.
  */
-function TimeLucusRecovery({rows,groups,windowStart,windowEnd,onToggle,onSelect}){
+function TimeLucusRecovery({rows,groups,windowStart,windowEnd,onToggle,onSelect,
+  eraColors=EMPTY_ITEMS,eraBackgrounds=EMPTY_ITEMS}){
   const ordered=[...groups].sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
   const grouped=new Map();
   for(const item of rows){
@@ -245,16 +246,31 @@ function TimeLucusRecovery({rows,groups,windowStart,windowEnd,onToggle,onSelect}
           {group.label}</span>}
       </div>
       <div className='scope-time-recovery-track'>
+        {eraBackgrounds.map(band=>{
+          const bandStart=Date.parse(band.start),bandEnd=Date.parse(band.end);
+          if(!Number.isFinite(bandStart)||!Number.isFinite(bandEnd)||bandEnd<=from||bandStart>=until)return null;
+          const left=Math.max(0,Math.min(100,(Math.max(from,bandStart)-from)/span*100));
+          const right=Math.max(left,Math.min(100,(Math.min(until,bandEnd)-from)/span*100));
+          return <span key={band.id} className='scope-time-recovery-era-background'
+            aria-hidden='true' style={{left:left+'%',width:Math.max(0,right-left)+'%',
+              '--culture-era-color':band.color}}/>;
+        })}
         {(grouped.get(group.id)||[]).map(item=>{
           const fromItem=Date.parse(item.start),toItem=Date.parse(item.end||item.start);
           if(!Number.isFinite(fromItem)||fromItem>until||toItem<from)return null;
           const left=Math.max(0,Math.min(100,(fromItem-from)/span*100));
           const right=Math.max(left,Math.min(100,(toItem-from)/span*100));
           const range=item.type==='range'&&right>left;
+          const raw=item.raw||{};
+          const colorKey=raw.entry_type==='era'?String(raw.scope_id||'')+':'+String(raw.uid||'')
+            :raw.entry_type==='period'?String(raw.scope_id||'')+':'+String(raw.era_uid||''):'';
+          const color=colorKey?eraColors.get(colorKey):'';
+          const eraClass=['era','period'].includes(raw.entry_type)?' scope-era-'+raw.entry_type:'';
           const label=[item.title,item.start,item.end].filter(Boolean).join(' · ');
           return <button key={item.id} type='button'
-            className={'scope-time-recovery-item'+(range?' is-range':'')}
-            style={{left:left+'%',...(range?{width:Math.max(.2,right-left)+'%'}:{})}}
+            className={'scope-time-recovery-item'+(range?' is-range':'')+eraClass}
+            style={{left:left+'%',...(range?{width:Math.max(.2,right-left)+'%'}:{}),
+              ...(color?{'--culture-era-color':color}:{})}}
             title={label} aria-label={label}
             onClick={()=>onSelect?.(item)}>{range?'':'●'}</button>;
         })}
@@ -369,12 +385,14 @@ export default function CultureTimeline({
   },focus,labels),[visibleItems,labelOf,focus,labels,compactHierarchy]);
   // Background items are paint-only; they never enter selection, group
   // hierarchy, fallback records or editing. Use the same Era palette on both rivers.
+  const eraVisuals=useMemo(()=>cultureEraVisuals(mode==='trace'?visibleItems:eraRanges),
+    [visibleItems,eraRanges,mode]);
   const paintRows=useMemo(()=>{
     if(editable||(compactHierarchy&&!paintEraBackground))return rows;
     const source=mode==='trace'?visibleItems:eraRanges;
     if(!source.length)return rows;
-    return paintCultureRows(rows,cultureEraVisuals(source));
-  },[rows,visibleItems,eraRanges,mode,editable,compactHierarchy,paintEraBackground]);
+    return paintCultureRows(rows,eraVisuals);
+  },[rows,visibleItems,eraRanges,mode,editable,compactHierarchy,paintEraBackground,eraVisuals]);
   // The chart-error fallback list is not used during a healthy render.
   // Avoid cloning and sorting thousands of buckets on every period switch.
   const fallbackRows=useMemo(()=>chartError
@@ -906,6 +924,7 @@ export default function CultureTimeline({
           transition={{duration:.55,ease:[.22,.8,.2,1]}}/>:null}
       </div>
       {showTraceRecovery?<TimeLucusRecovery rows={rows} groups={extraGroups}
+        eraColors={eraVisuals.colors} eraBackgrounds={eraVisuals.backgrounds}
         windowStart={recoveryWindow?.start||windowStart}
         windowEnd={recoveryWindow?.end||windowEnd}
         onToggle={groupId=>onGroupToggleRef.current?.(groupId)}
