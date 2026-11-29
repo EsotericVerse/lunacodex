@@ -281,6 +281,6 @@ test('Admin feature block order is Culture, Trace, Statistics, Search, Admin',as
   const end=source.indexOf(']);',start);
   assert.ok(start>=0&&end>start,'Feature block configuration exists');
   const featureBlock=source.slice(start,end);
-  const ids=[...featureBlock.matchAll(/\\{id:'([^']+)'/g)].map(match=>match[1]);
+  const ids=featureBlock.split("{id:'").slice(1).map(part=>part.split("'")[0]);
   assert.deepEqual(ids,['culture','trace','statics','search','admin']);
 });
