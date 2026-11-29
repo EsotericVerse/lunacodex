@@ -1,7 +1,7 @@
 'use client';
 
 import {cloneElement,useEffect,useMemo,useState} from 'react';
-import {motion,useReducedMotion} from 'motion/react';
+import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {useAsyncResource} from '../../../../packages/zenstack/client-queries';
 import {UI_COPY} from '../../../i18n/ui-copy';
 import {RUNE_RANKING_PAGE_SIZE,availableStatisticChartTypes,availableStatisticIntents,STATISTIC_INTENTS,nonemptySeries,normalizeDistribution,movingAverage,scatterPair,recordScatterPair,compositionPercentages,compositionTrendRows,resolveStatisticIntent,radarPeriodComparison,activePeriodCoverage,number,color as baseColor,pointColor as basePointColor} from './statistics-time-zoom.mjs';
@@ -480,9 +480,9 @@ export default function StatisticsMultiChart({
         </select>
       </label>
     </div>:null}
-    {/* Recharts owns SVG geometry, data animation and hit targets. Motion only
-        fades the stable-size chart surface when its visualization type changes.
-        No overlapping ResponsiveContainers or layout measurements. */}
+    {/* Recharts owns SVG geometry, data animation and hit targets. Motion adds
+        a restrained chart-surface transition and animated drilldown details;
+        it does not measure or replace the ResponsiveContainer. */}
     <motion.div key={actual} className="scope-multichart-motion-surface"
       data-linkable={periodInteractive||onCategoryClick||onSeriesClick||onDatumClick?'true':undefined}
       initial={reduceMotion?false:{opacity:0,y:6}}
@@ -494,42 +494,51 @@ export default function StatisticsMultiChart({
         :cloneElement(chart,{responsive:true,style:{width:'100%',height:'100%'},
           ...(periodInteractive?{onClick:handleChartClick}:{})})}
     </motion.div>
-    {selectedDatum?<section className="scope-self-intersection-selected" aria-live="polite">
-      <header className="statistics-dashboard__panel-heading">
-        <h4>{selectedDatumTitle}</h4>
-        <button type="button" className="loc-button loc-button--small"
-          onClick={()=>setSelectedDatum(null)}>清除選取</button>
-      </header>
-      {selectedDatum.period?<p className="scope-status">{selectedDatum.period}</p>:null}
-      {selectedDatumRows.length?<div className="scope-ranking">
-        {selectedDatumRows.map(([label,value])=><div key={label}>
-          <strong>{label}</strong><span>{value??'—'}</span>
-        </div>)}
-      </div>:null}
-      {selectedDatum.kind==='record'?<div className="scope-ranking">
-        <div><strong>X · {axisLabel(paired?.x)}</strong><span>{selectedDatum.x?.toLocaleString?.()??selectedDatum.x}</span></div>
-        <div><strong>Y · {axisLabel(paired?.y)}</strong><span>{selectedDatum.y?.toLocaleString?.()??selectedDatum.y}</span></div>
-      </div>:null}
-      {selectedDatum.items?.length?<div className="scope-ranking">
-        {selectedDatum.items.slice(0,30).map(item=>{
-          const label=item.name||item.label||item.title||item.recordId;
-          const value=item.value??item.date??'';
-          return selectedDatum.kind==='bin'&&onPeriodClick&&item.period
-            ?<button type="button" key={item.recordId||item.key||item.label}
-              className="loc-button loc-button--small"
-              style={{display:'flex',justifyContent:'space-between',width:'100%'}}
-              onClick={()=>{
-                onPeriodClick(item);
-                setSelectedDatum(null);
-              }}>
-              <strong>{label}</strong><span>{value}</span>
-            </button>
-            :<div key={item.recordId||item.key||item.label}>
-              <strong>{label}</strong><span>{value}</span>
-            </div>;
-        })}
-      </div>:null}
-    </section>:null}
+    <AnimatePresence initial={false}>
+      {selectedDatum?<motion.section
+        key={[selectedDatum.kind,selectedDatum.recordId||selectedDatum.key||selectedDatum.period||selectedDatum.name||'selected'].join(':')}
+        className="scope-self-intersection-selected" aria-live="polite"
+        layout
+        initial={reduceMotion?false:{opacity:0,y:10,scale:.985}}
+        animate={{opacity:1,y:0,scale:1}}
+        exit={{opacity:0,y:reduceMotion?0:-6,scale:reduceMotion?1:.99}}
+        transition={{duration:reduceMotion?0:.22,ease:'easeOut'}}>
+        <header className="statistics-dashboard__panel-heading">
+          <h4>{selectedDatumTitle}</h4>
+          <button type="button" className="loc-button loc-button--small"
+            onClick={()=>setSelectedDatum(null)}>清除選取</button>
+        </header>
+        {selectedDatum.period?<p className="scope-status">{selectedDatum.period}</p>:null}
+        {selectedDatumRows.length?<div className="scope-ranking">
+          {selectedDatumRows.map(([label,value])=><div key={label}>
+            <strong>{label}</strong><span>{value??'—'}</span>
+          </div>)}
+        </div>:null}
+        {selectedDatum.kind==='record'?<div className="scope-ranking">
+          <div><strong>X · {axisLabel(paired?.x)}</strong><span>{selectedDatum.x?.toLocaleString?.()??selectedDatum.x}</span></div>
+          <div><strong>Y · {axisLabel(paired?.y)}</strong><span>{selectedDatum.y?.toLocaleString?.()??selectedDatum.y}</span></div>
+        </div>:null}
+        {selectedDatum.items?.length?<div className="scope-ranking">
+          {selectedDatum.items.slice(0,30).map(item=>{
+            const label=item.name||item.label||item.title||item.recordId;
+            const value=item.value??item.date??'';
+            return selectedDatum.kind==='bin'&&onPeriodClick&&item.period
+              ?<button type="button" key={item.recordId||item.key||item.label}
+                className="loc-button loc-button--small"
+                style={{display:'flex',justifyContent:'space-between',width:'100%'}}
+                onClick={()=>{
+                  onPeriodClick(item);
+                  setSelectedDatum(null);
+                }}>
+                <strong>{label}</strong><span>{value}</span>
+              </button>
+              :<div key={item.recordId||item.key||item.label}>
+                <strong>{label}</strong><span>{value}</span>
+              </div>;
+          })}
+        </div>:null}
+      </motion.section>:null}
+    </AnimatePresence>
     {intent==='relationship'?<p className="scope-status" role="note">
       {relationshipNote}
     </p>:null}

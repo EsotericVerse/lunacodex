@@ -19,7 +19,7 @@ import {featureDataErrorMessage} from '../feature-data-state';
 import {useScopeRuntime} from '../use-scope-runtime';
 import useDefaultTimeUnit from '../../loc/preferences/use-default-time-unit';
 import {FeaturePage} from '../ui';
-import {assignedSource} from '../../loc/statistics/member-intersection-model.mjs';
+import {sourceTreeChartRows} from '../../loc/statistics/source-tree-measures.mjs';
 import {groupedSourceOutline} from '../../loc/source/outline-options.mjs';
 import {administrativeSourceTrend} from '../../loc/statistics/admin-source.mjs';
 import {usePassiveSessionAccount} from '../../loc/auth/use-account';
@@ -383,18 +383,12 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
     data:sourceTaxonomyQuery.data,
     dataUpdatedAt:sourceTaxonomyQuery.dataUpdatedAt
   };
-  const linkedSourceBreakdown=useMemo(()=>{
-    if(!linkedPeriod||!sourceCatalog.isSuccess||!linkedSourceOverview.data)return null;
-    return administrativeSourceTrend(linkedSourceOverview.data.rows||[],sourceCatalog.data||{}, {
-      startDate:linkedPeriod.startDate,endDate:linkedPeriod.endDate,unit:'day'
-    });
+  const linkedSourceDistribution=useMemo(()=>{
+    if(!linkedPeriod||!sourceCatalog.isSuccess||!linkedSourceOverview.data)return [];
+    return sourceTreeChartRows(linkedSourceOverview.data.rows||[],sourceCatalog.data||{},{
+      startDate:linkedPeriod.startDate,endDate:linkedPeriod.endDate
+    }).filter(row=>row.value>0);
   },[linkedPeriod,sourceCatalog.isSuccess,sourceCatalog.data,linkedSourceOverview.data]);
-  const linkedSourceDistribution=useMemo(()=>linkedSourceBreakdown
-    ?linkedSourceBreakdown.distribution.map((row,index)=>({
-      key:String(linkedSourceBreakdown.series[index]?.key||'').replace(/^category_/,''),
-      name:row.name,value:row.value
-    }))
-    :[],[linkedSourceBreakdown]);
   // Numeric counts use the existing scoped database query. Category bucketing
   // is tiny synchronous presentation work, not an independent remote resource:
   // avoid a second loading cycle after the numeric response arrives.
@@ -415,8 +409,10 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
   }),[categoryDaily.data,queryRange.startDate,observedEnd,queryRange.bucket]);
   const categoryCatalog=useMemo(()=>facetTotals(categoryWindow.rows),[categoryWindow.rows]);
   const selectedCategory=categoryCatalog.find(row=>row.term===categoryChoice);
+  // Keep the complete place catalogue in multi-category views. The trend
+  // renderer can still limit simultaneous series for legibility.
   const displayedCategories=useMemo(()=>selectedCategory?[selectedCategory.term]:
-    categoryCatalog.slice(0,12).map(row=>row.term),
+    categoryCatalog.map(row=>row.term),
     [categoryCatalog,selectedCategory,rankingType]);
   const categoryTrend=useMemo(()=>facetTrend(categoryWindow.rows,categoryWindow,displayedCategories),
     [categoryWindow.rows,categoryWindow.startDate,categoryWindow.endDate,categoryWindow.bucket,displayedCategories]);
@@ -449,32 +445,26 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
   })),[chartTrend,sourceChart,basicSeries,queryEndDate]);
   // The same source breakdown drives the KPI and the connected Recharts view.
   // Do not rescan Galaxy or request one aggregate per individual category.
-  const sourceSummary={total:resolvedAdminSource.total,
-    sources:resolvedAdminSource.distribution,
-    startDate:queryRange.startDate,endDate:observedSourceEnd,
-  };
-  const sourceCategoryDistribution=useMemo(()=>{
-    if(!sourceChart)return [];
+  // Project every saved SiteLucus node (Universe/Galaxy/Domain/From), not
+  // only leaf aliases. Parent values are rollups and must stay separate
+  // ranking rows rather than additive composition slices.
+  const sourceHierarchyRows=useMemo(()=>{
+    if(!sourceChart||!sourceCatalog.isSuccess)return [];
     const start=linkedPeriod?.startDate||queryRange.startDate;
     const end=linkedPeriod?.endDate||observedSourceEnd;
-    const catalog=sourceCatalog.data||{};
-    const labels=new Map((catalog.categories||[]).map(row=>[
-      String(row.category_code||''),String(row.display_name||row.category_code||'')
-    ]));
-    labels.set('others','未分類');
-    const totals=new Map();
-    for(const row of sourceRows.data||[]){
-      if(row.kind!=='source')continue;
-      const day=dateKey(row.day);
-      if(!day||day<start||day>end)continue;
-      const category=String(assignedSource(row.category,catalog.aliases||[],catalog.categories||[])||'others');
-      totals.set(category,(totals.get(category)||0)+Math.max(0,Number(row.item_count)||0));
-    }
-    return [...totals].map(([key,value])=>({
-      key,name:labels.get(key)||'未分類',value
-    })).filter(row=>row.value>0)
-      .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name)).slice(0,12);
-  },[sourceChart,linkedPeriod,queryRange.startDate,observedSourceEnd,sourceCatalog.data,sourceRows.data]);
+    return sourceTreeChartRows(sourceRows.data||[],sourceCatalog.data||{},{
+      startDate:start,endDate:end
+    });
+  },[sourceChart,sourceCatalog.isSuccess,sourceCatalog.data,sourceRows.data,
+    linkedPeriod,queryRange.startDate,observedSourceEnd]);
+  const sourceCategoryDistribution=useMemo(()=>sourceHierarchyRows
+    .filter(row=>row.value>0)
+    .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name)),
+  [sourceHierarchyRows]);
+  const sourceSummary={total:resolvedAdminSource.total,
+    sources:sourceHierarchyRows,
+    startDate:queryRange.startDate,endDate:observedSourceEnd,
+  };
   const activeSourceCategoryKeys=useMemo(()=>{
     if(!activeSourceSelection)return [];
     if(activeSourceSelection==='others')return ['others'];
@@ -491,13 +481,12 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
       startDate:start,endDate:end,bucket:queryRange.bucket
     }).rows:categoryWindow.rows;
     const totals=facetTotals(rows);
-    return totals.slice(0,12).map(row=>({key:row.term,name:row.term,value:row.item_count}));
+    return totals.map(row=>({key:row.term,name:row.term,value:row.item_count}));
   },[placeChart,linkedPeriod,queryRange.startDate,queryRange.endDate,queryRange.bucket,categoryWindow.rows]);
   const categorySummary={
     total:categoryCatalog.reduce((sum,row)=>sum+Number(row.item_count||0),0),
-    sources:displayedCategories.map(term=>({
-      term,
-      item_count:categoryCatalog.find(row=>row.term===term)?.item_count||0
+    sources:categoryCatalog.map(row=>({
+      term:row.term,item_count:row.item_count
     })),
     startDate:queryRange.startDate,endDate:observedEnd
   };
@@ -516,8 +505,9 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
       start_date:row.start_date,end_date:row.end_date,value:Number(row.total)||0
     })):[],
     totalKey:totalChart?'total':'',
-    mutuallyExclusive:sourceChart,seriesExclusive:sourceChart
-  }),[chartTrend,basicSeries,intentDistribution,totalChart,sourceChart]);
+    mutuallyExclusive:sourceChart&&!linkedPeriod,
+    seriesExclusive:sourceChart&&!linkedPeriod
+  }),[chartTrend,basicSeries,intentDistribution,totalChart,sourceChart,linkedPeriod]);
   const defaultChartIntent=sourceChart&&intentOptions.includes('compositionTrend')
     ?'compositionTrend':'trend';
   const effectiveIntent=intentOptions.includes(chartIntent)?chartIntent:defaultChartIntent;
@@ -563,6 +553,15 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
   const availableKeywordClasses=keywordClassQuery.data?.classes||[];
   // All visible Classes may be selected by UID; never infer a Class by its name.
   const scopedKeywordClasses=availableKeywordClasses;
+  const keywordClassGroups=useMemo(()=>{
+    const groups=new Map();
+    for(const item of scopedKeywordClasses){
+      const category=String(item.categoryName||'未分類').trim()||'未分類';
+      if(!groups.has(category))groups.set(category,[]);
+      groups.get(category).push(item);
+    }
+    return [...groups].map(([name,items])=>({name,items}));
+  },[scopedKeywordClasses]);
   const selectedKeywordClass=scopedKeywordClasses.find(item=>item.classUid===selectedKeywordClassUid)
     ||scopedKeywordClasses.find(item=>item.classUid===keywordClassQuery.data?.currentClassUid)
     ||scopedKeywordClasses[0];
@@ -605,9 +604,11 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
           disabled={keywordClassQuery.isPending||!scopedKeywordClasses.length}
           onChange={event=>setSelectedKeywordClassUid(event.target.value)}>
           {!scopedKeywordClasses.length?<option value="">沒有可存取的對應關鍵詞分類</option>:null}
-          {scopedKeywordClasses.map(item=><option key={item.classUid} value={item.classUid}>
-            {[item.categoryName,item.name].filter(Boolean).join('／')}
-          </option>)}
+          {keywordClassGroups.map(group=><optgroup key={group.name} label={group.name}>
+            {group.items.map(item=><option key={item.classUid} value={item.classUid}>
+              {item.name}
+            </option>)}
+          </optgroup>)}
         </select>
       </label>:null}
       {keywordClassQuery.error?<p className="scope-status scope-error" role="status">
@@ -713,9 +714,9 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
             </p>:null}
           {!linkedSourceOverview.isPending&&!sourceCatalog.isPending
             &&!linkedSourceOverview.error&&!sourceCatalog.error
-            ?linkedSourceDistribution.length?<StatisticsMultiChart intent="composition"
-              mutuallyExclusive distribution={linkedSourceDistribution}
-              height={Math.max(280,Math.min(12,linkedSourceDistribution.length)*34+70)}
+            ?linkedSourceDistribution.length?<StatisticsMultiChart intent="ranking"
+              distribution={linkedSourceDistribution}
+              height={Math.max(280,Math.min(30,linkedSourceDistribution.length)*34+70)}
               onCategoryClick={key=>router.push(featureNavigationHref(scopeId,'statics',{
                 ...navigation,rankingType:'source',source:String(key||''),
                 from:linkedPeriod.startDate,to:linkedPeriod.endDate
@@ -734,7 +735,7 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
     {showCategoryOverview?<>
       <StatisticsDashboardKpis label={t('uiExtra.statisticsView.dashboardTitle')} items={[
         {key:'records',label:t('uiExtra.statisticsView.dashboardRecords'),value:displaySummary.total.toLocaleString()},
-        {key:'categories',label:t('uiExtra.statisticsView.dashboardCategoryCount'),value:(placeChart?categoryCatalog.length:displaySummary.sources.length).toLocaleString()},
+        {key:'categories',label:t('uiExtra.statisticsView.dashboardCategoryCount'),value:(placeChart?categoryCatalog.length:sourceHierarchyRows.length).toLocaleString()},
         {key:'active',label:t('uiExtra.statisticsView.dashboardActiveBuckets'),
           value:chartTrend.filter(row=>(placeChart
             ?basicSeries.reduce((sum,field)=>sum+(Number(row[field.key])||0),0)
@@ -749,7 +750,8 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
           <StatisticsChartFrame level={zoomLevel} onChange={setZoomLevel} range={queryRange} idPrefix="scope-stat">
             <StatisticsMultiChart key={rankingType+':'+effectiveIntent} intent={effectiveIntent}
               rows={mainChartRows} series={mainChartSeries} distribution={mainChartDistribution}
-              mutuallyExclusive={sourceChart} seriesExclusive={sourceChart}
+              mutuallyExclusive={sourceChart&&!linkedPeriod}
+              seriesExclusive={sourceChart&&!linkedPeriod}
               totalKey={rankingType==='total'?'total':''}
               foldBlank={foldBlank} height={420}
               onPeriodClick={distributionIntent?null:onSelectChartPeriod}
@@ -773,17 +775,55 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
               {linkedPeriod?<button type="button" className="loc-button loc-button--small"
                 onClick={()=>setLinkedPeriod(null)}>顯示完整區間</button>:null}
             </p>
-            {sourceChart?sourceCategoryDistribution.length?<StatisticsMultiChart
-              key={'source-related:'+linkedPeriod?.startDate+':'+linkedPeriod?.endDate}
-              intent="composition" mutuallyExclusive height={Math.max(280,Math.min(12,sourceCategoryDistribution.length)*34+75)}
-              distribution={sourceCategoryDistribution} activeCategoryKey={activeSourceCategoryKeys}
-              onCategoryClick={key=>setSourceGroup(current=>current===String(key||'')?'':String(key||''))}/>
-              :<p className="scope-status">{t('uiExtra.statisticsView.dashboardEmpty')}</p>
-              :placeDistribution.length?<StatisticsMultiChart intent="ranking"
-                height={Math.max(280,Math.min(12,placeDistribution.length)*34+75)}
-                distribution={placeDistribution} activeCategoryKey={selectedCategory?.term||''}
-                onCategoryClick={key=>setCategoryChoice(current=>current===String(key||'')?'':String(key||''))}/>
-                :<p className="scope-status">{t('uiExtra.statisticsView.dashboardEmpty')}</p>}
+            {sourceChart?sourceCategoryDistribution.length?<>
+              <p className="scope-status">依 Universe → Galaxy → Domain → From 展開。父層數值包含子層彙總，不能跨層直接相加。</p>
+              <StatisticsMultiChart
+                key={'source-related:'+linkedPeriod?.startDate+':'+linkedPeriod?.endDate}
+                intent="ranking" height={Math.max(280,Math.min(30,sourceCategoryDistribution.length)*34+75)}
+                distribution={sourceCategoryDistribution} activeCategoryKey={activeSourceCategoryKeys}
+                onCategoryClick={key=>setSourceGroup(current=>current===String(key||'')?'':String(key||''))}/>
+              <StatisticsDetails summary={'完整來源層級（'+sourceHierarchyRows.length+'）'}>
+                {()=><div className="scope-ranking">
+                  {sourceHierarchyRows.map(row=>{
+                    const key=String(row.key||'');
+                    const typeLabel=({universe:'Universe',galaxy:'Galaxy',domain:'Domain',from:'From',unclassified:'未分類'})[row.type]||row.type;
+                    return <div key={key} role="button" tabIndex={0}
+                      aria-pressed={activeSourceSelection===key}
+                      data-selected={activeSourceSelection===key?'true':undefined}
+                      onClick={()=>setSourceGroup(current=>current===key?'':key)}
+                      onKeyDown={event=>{
+                        if(event.key==='Enter'||event.key===' '){
+                          event.preventDefault();setSourceGroup(current=>current===key?'':key);
+                        }
+                      }}>
+                      <strong>{'　'.repeat(Math.max(0,Number(row.level)||0))}{row.label} · {typeLabel}</strong>
+                      <span>{Number(row.value||0).toLocaleString()} 篇</span>
+                    </div>;
+                  })}
+                </div>}
+              </StatisticsDetails>
+            </>:<p className="scope-status">{t('uiExtra.statisticsView.dashboardEmpty')}</p>
+              :placeDistribution.length?<>
+                <StatisticsMultiChart intent="ranking"
+                  height={Math.max(280,Math.min(30,placeDistribution.length)*34+75)}
+                  distribution={placeDistribution} activeCategoryKey={selectedCategory?.term||''}
+                  onCategoryClick={key=>setCategoryChoice(current=>current===String(key||'')?'':String(key||''))}/>
+                <StatisticsDetails summary={'完整地點分類（'+placeDistribution.length+'）'}>
+                  {()=><div className="scope-ranking">
+                    {placeDistribution.map(row=><div key={row.key} role="button" tabIndex={0}
+                      aria-pressed={selectedCategory?.term===row.key}
+                      data-selected={selectedCategory?.term===row.key?'true':undefined}
+                      onClick={()=>setCategoryChoice(current=>current===row.key?'':row.key)}
+                      onKeyDown={event=>{
+                        if(event.key==='Enter'||event.key===' '){
+                          event.preventDefault();setCategoryChoice(current=>current===row.key?'':row.key);
+                        }
+                      }}>
+                      <strong>{row.name}</strong><span>{Number(row.value||0).toLocaleString()} 篇</span>
+                    </div>)}
+                  </div>}
+                </StatisticsDetails>
+              </>:<p className="scope-status">{t('uiExtra.statisticsView.dashboardEmpty')}</p>}
           </section>:<section className="statistics-dashboard__panel statistics-dashboard__panel--distribution"
             aria-label="分類連動提示">
             <header className="statistics-dashboard__panel-heading">

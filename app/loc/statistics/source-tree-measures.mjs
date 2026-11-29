@@ -69,6 +69,41 @@ export function sourceStatisticsTree(rows=[],taxonomy={}){
     totals};
 }
 
+// Complete hierarchy projection for Statistics. Keep every published
+// Universe/Galaxy/Domain/From node (including zero-count nodes) so the
+// expandable multi-category index never silently drops a major branch.
+// Counts roll up along saved UID paths; parent and child values overlap and
+// therefore belong in ranking/tree views, never additive composition charts.
+export function sourceTreeChartRows(rows=[],taxonomy={},{
+  startDate='',endDate=''
+}={}){
+  const start=String(startDate||'').slice(0,10);
+  const end=String(endDate||'').slice(0,10);
+  const bounded=/^\d{4}-\d{2}-\d{2}$/.test(start)&&
+    /^\d{4}-\d{2}-\d{2}$/.test(end)&&start<=end;
+  const scoped=(Array.isArray(rows)?rows:[]).filter(row=>{
+    if(row?.kind!=='source')return false;
+    if(!bounded)return true;
+    const day=String(row?.day||'').slice(0,10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=start&&day<=end;
+  });
+  const model=sourceStatisticsTree(scoped,taxonomy);
+  const labels=new Map((taxonomy?.tree||[]).map(node=>[
+    String(node.uid),String(node.title||node.uid)
+  ]));
+  return model.metrics.map(metric=>{
+    const path=Array.isArray(metric.path)?metric.path:[];
+    const pathLabel=path.map(uid=>labels.get(String(uid))||String(uid)).join(' / ');
+    return {
+      ...metric,
+      key:metric.uid||'others',
+      label:metric.name,
+      name:pathLabel||metric.name,
+      value:Math.max(0,Number(metric.total)||0)
+    };
+  });
+}
+
 // Compact legacy navigation starts at each Universe heading, then exposes
 // Galaxy and Domain only. The full statistics picker uses the entire metrics
 // projection directly and includes Universe and From as well.
