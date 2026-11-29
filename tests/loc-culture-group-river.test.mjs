@@ -119,3 +119,17 @@ test('LOC Culture category label expands Source children while the right icon op
   assert.match(articleQuery,/list_enabled,\$\{extractColumn\} as extract_enabled/);
   assert.match(articleQuery,/nextOffset/);
 });
+
+
+test('shared article cards put relationships after the body and render URL and MediaLink separately',async()=>{
+  const ui=await readFile(new URL('../app/modular/ui.jsx',import.meta.url),'utf8');
+  const start=ui.indexOf('export function WorkSummaryCard');
+  const end=ui.indexOf('function IncrementalLoad',start);
+  const card=ui.slice(start,end);
+  assert.ok(start>=0&&end>start,'WorkSummaryCard source was found');
+  assert.ok(card.indexOf('{children}')<card.indexOf('ArticleRelationNavigation'),
+    'full article body children must precede relation navigation');
+  assert.match(ui,/const mediaLinks=externalLinks\\.filter\\(link=>String\\(link\\.id\\|\\|''\\)\\.startsWith\\('media:'\\)\\)/);
+  assert.match(ui,/row\\('文章原始網址'/);
+  assert.match(ui,/row\\('媒體連結（MediaLink）'/);
+});
