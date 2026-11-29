@@ -23,6 +23,7 @@ export default function ScopeManagement({scopeId:routeScopeId='loc',section:entr
   // operations reserved for names/quick fill and Timeline matching.
   const options=isLoc?[]:PLACE_OPTIONS;
   const [section,setSection]=useManagementSection(options,'lucus');
+  const selectedOption=options.find(option=>option.value===section)||options[0];
   if(isLoc)return <FeaturePage featureId="trace"><p className="scope-status">LOC 不管理空間定錨；請進入各 Scope 的空間定錨管理頁。</p></FeaturePage>;
   return <FeaturePage featureId={isLoc||traceOnly?'trace':'manage'}>
     <div className={section==='lucus'
@@ -36,7 +37,7 @@ export default function ScopeManagement({scopeId:routeScopeId='loc',section:entr
             else setSection(next);
           }}/>
         <div className="management-workspace-panel" id="scope-management-panel" role="region"
-          aria-labelledby="scope-sections-selected-title">
+          aria-labelledby={'scope-sections-option-'+selectedOption.value}>
           <ManagementSectionTransition value={section}>
           <ProtectedManagementSlot>
             {section==='lucus'?<UnifiedSpatialManagement scopeId={routeScopeId}
