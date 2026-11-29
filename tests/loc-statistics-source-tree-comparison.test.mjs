@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {sourceTaxonomyFromLucus}
   from '../app/loc/source/classification.mjs';
 import {SOURCE_LUCUS_FIXTURE} from './fixtures/source-lucus.mjs';
-import {sourceStatisticsTree,sourceTreeMetricId,SOURCE_UNCLASSIFIED_METRIC}
-  from '../app/loc/statistics/source-tree-measures.mjs';
+import {sourceStatisticsTree,sourceTreeMetricId,SOURCE_UNCLASSIFIED_METRIC,
+  sourceTreeChartRows} from '../app/loc/statistics/source-tree-measures.mjs';
 import {sourceIntersectionMetrics,fourDimensionDailyCounts}
   from '../app/loc/statistics/four-lucus-intersection.mjs';
 
@@ -34,6 +34,30 @@ test('all four SiteLucus levels expose child and descendant counts for chart mea
   assert.equal(counts.get(byTitle.get('Facebook').id).get('2026-11-22'),2);
   assert.equal(counts.get(byTitle.get('Meta').id).get('2026-11-22'),5);
   assert.equal(counts.get(byTitle.get('Words').id).get('2026-11-22'),12);
+});
+
+test('statistics category projection keeps every SiteLucus level and zero-count branch',()=>{
+  const rows=[
+    row('Facebook',2),row('Threads',3),row('vocus',7),row('ptt',3),
+    row('unknown-platform',8),
+    row('Facebook',99,{day:'2025-11-22'})
+  ];
+  const projected=sourceTreeChartRows(rows,taxonomy,{
+    startDate:'2026-11-01',endDate:'2026-11-30'
+  });
+  const byTitle=new Map(projected.map(item=>[item.label,item]));
+  assert.equal(byTitle.get('Words').value,12);
+  assert.equal(byTitle.get('CMS').value,5);
+  assert.equal(byTitle.get('Meta').value,5);
+  assert.equal(byTitle.get('Facebook').value,2);
+  assert.equal(byTitle.get('Threads').value,3);
+  assert.equal(byTitle.get('Article').value,7);
+  assert.equal(byTitle.get('PastBy').value,3);
+  assert.equal(byTitle.get('Closed').value,0);
+  assert.equal(byTitle.get('未分類來源').value,8);
+  assert.equal(byTitle.get('Facebook').name,'Words / CMS / Meta / Facebook');
+  assert.deepEqual(new Set(projected.map(item=>item.type)),
+    new Set(['universe','galaxy','domain','from','unclassified']));
 });
 
 test('each native From rolls up exactly once along its saved Universe/Galaxy/Domain path',()=>{
