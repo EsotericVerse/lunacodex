@@ -105,7 +105,8 @@ function facetTotals(rows=[]){
     if(existing)existing.item_count+=(Number(row.item_count)||0);
     else map.set(key,{term:category,item_count:Number(row.item_count)||0});
   }
-  return [...map.values()].sort((a,b)=>b.item_count-a.item_count||a.term.localeCompare(b.term));
+  return [...map.values()].filter(row=>row.item_count>0)
+    .sort((a,b)=>b.item_count-a.item_count||a.term.localeCompare(b.term));
 }
 function facetTrend(rows=[],window={},selectedCategories=[]){
   if(!window.startDate||!window.endDate)return [];
@@ -457,12 +458,14 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
     });
   },[sourceChart,sourceCatalog.isSuccess,sourceCatalog.data,sourceRows.data,
     linkedPeriod,queryRange.startDate,observedSourceEnd]);
-  const sourceCategoryDistribution=useMemo(()=>sourceHierarchyRows
-    .filter(row=>row.value>0)
+  // Keep hierarchy order for the list; ranking uses the same nonzero entries.
+  const activeSourceHierarchyRows=useMemo(()=>sourceHierarchyRows.filter(row=>row.value>0),
+    [sourceHierarchyRows]);
+  const sourceCategoryDistribution=useMemo(()=>[...activeSourceHierarchyRows]
     .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name)),
-  [sourceHierarchyRows]);
+  [activeSourceHierarchyRows]);
   const sourceSummary={total:resolvedAdminSource.total,
-    sources:sourceHierarchyRows,
+    sources:activeSourceHierarchyRows,
     startDate:queryRange.startDate,endDate:observedSourceEnd,
   };
   const activeSourceCategoryKeys=useMemo(()=>{
@@ -735,7 +738,7 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
     {showCategoryOverview?<>
       <StatisticsDashboardKpis label={t('uiExtra.statisticsView.dashboardTitle')} items={[
         {key:'records',label:t('uiExtra.statisticsView.dashboardRecords'),value:displaySummary.total.toLocaleString()},
-        {key:'categories',label:t('uiExtra.statisticsView.dashboardCategoryCount'),value:(placeChart?categoryCatalog.length:sourceHierarchyRows.length).toLocaleString()},
+        {key:'categories',label:t('uiExtra.statisticsView.dashboardCategoryCount'),value:(placeChart?placeDistribution.length:activeSourceHierarchyRows.length).toLocaleString()},
         {key:'active',label:t('uiExtra.statisticsView.dashboardActiveBuckets'),
           value:chartTrend.filter(row=>(placeChart
             ?basicSeries.reduce((sum,field)=>sum+(Number(row[field.key])||0),0)
@@ -782,9 +785,9 @@ function ScopeStatisticsResults({scopeId,navigation,types,initialData=null}){
                 intent="ranking" height={Math.max(280,Math.min(30,sourceCategoryDistribution.length)*34+75)}
                 distribution={sourceCategoryDistribution} activeCategoryKey={activeSourceCategoryKeys}
                 onCategoryClick={key=>setSourceGroup(current=>current===String(key||'')?'':String(key||''))}/>
-              <StatisticsDetails summary={'完整來源層級（'+sourceHierarchyRows.length+'）'}>
+              <StatisticsDetails summary={'來源層級（'+activeSourceHierarchyRows.length+'）'}>
                 {()=><div className="scope-ranking">
-                  {sourceHierarchyRows.map(row=>{
+                  {activeSourceHierarchyRows.map(row=>{
                     const key=String(row.key||'');
                     const typeLabel=({universe:'Universe',galaxy:'Galaxy',domain:'Domain',from:'From',unclassified:'未分類'})[row.type]||row.type;
                     return <div key={key} role="button" tabIndex={0}

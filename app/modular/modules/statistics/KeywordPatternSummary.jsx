@@ -42,7 +42,8 @@ export default function KeywordPatternSummary({scopeId='',classUid='',range={}})
         count:word.count,documents:item.document_count,ratio:word.ratio,
         itemUid:item.uid
       })));
-  const ranked=[...rows].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+  const ranked=rows.filter(row=>Number(row.count)>0)
+    .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
   const shown=ranked.slice(0,30);
   const metricValues=ranked.filter(row=>Number(row.count)>0).map(row=>({
     uid:row.key,label:row.label,title:row.label,family:'keyword',

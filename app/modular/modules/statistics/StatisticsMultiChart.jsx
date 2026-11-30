@@ -794,7 +794,7 @@ export function Rune66Summary({analysis,range={},scopeId=''}){
           onClick={()=>setSelectedPeriodKey('')}>清除選取</button>
       </header>
       <div className="scope-ranking">
-        {series.map(field=><div key={field.key}>
+        {series.filter(field=>Number(trend.find(row=>row.period===selectedPeriodKey)?.[field.key])>0).map(field=><div key={field.key}>
           <strong>{field.label}</strong>
           <span>{Number(trend.find(row=>row.period===selectedPeriodKey)?.[field.key]||0).toLocaleString()}</span>
         </div>)}
@@ -816,7 +816,7 @@ export function Rune66Summary({analysis,range={},scopeId=''}){
       <StatisticsDetails>{()=><>
         <div className="scope-ranking"><div><strong>{setLabel}</strong><span>{t('uiExtra.statisticsView.classifiedCount',{total:Number(data.documentCount||0).toLocaleString(),classified:classifiedTotal.toLocaleString(),unclassified:Number(data.unclassifiedCount||0).toLocaleString()})}</span></div></div>
         <div className="scope-ranking">
-          {classRows.map(row=><div key={row.group_uid} data-selected={selectedKey===String(row.group_uid)?'true':undefined}><strong>{groupDisplay(row.group)}</strong>
+          {classRows.filter(row=>Number(row.document_count)>0).map(row=><div key={row.group_uid} data-selected={selectedKey===String(row.group_uid)?'true':undefined}><strong>{groupDisplay(row.group)}</strong>
             <span>{t('uiExtra.statisticsView.groupWorks',{count:Number(row.document_count||0).toLocaleString(),ratio:(classifiedTotal>0?100*Number(row.document_count||0)/classifiedTotal:0).toFixed(1)})}</span>
           </div>)}
         </div>
