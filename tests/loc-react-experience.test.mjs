@@ -119,9 +119,11 @@ test('LOC management uses React selectors for the Time and Space Lucus hierarchi
   const time=await source('app/modular/features/TimeLucusTree.jsx');
   const space=await source('app/loc/trace/SpaceLucusTree.jsx');
   for(const component of [time,space]){
-    assert.match(component,/<select className="scope-select"/);
+    assert.match(component,/<LucusHierarchyPicker/);
     assert.doesNotMatch(component,/LucusManagementNavigator|ManagementVisNetwork/);
   }
+  const picker=await source('app/modular/features/LucusHierarchyPicker.jsx');
+  assert.match(picker,/<select className="scope-select"/);
   assert.match(time,/選擇時代/);
   assert.match(time,/選擇期間/);
   assert.match(time,/選擇日期定錨點/);
