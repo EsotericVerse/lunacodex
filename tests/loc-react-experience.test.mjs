@@ -171,3 +171,11 @@ test('Time management Era river uses the same Theme-aware Era color bands as Cul
   assert.match(css,/\.scope-time-recovery-item\.scope-era-era/);
   assert.match(css,/\.scope-time-recovery-item\.scope-era-period/);
 });
+
+test('Spatial hierarchy does not mount an editor on initial list load and isolates editor failures',async()=>{
+  const manager=await source('app/loc/trace/UnifiedSpatialManagement.jsx');
+  assert.match(manager,/open:Boolean\(initialRecordUid\)\|\|initialType!=='point'/);
+  assert.match(manager,/selected\.open\?<SpatialEditorBoundary/);
+  assert.match(manager,/static getDerivedStateFromError/);
+  assert.match(manager,/context=\{selected\.context\}/);
+});

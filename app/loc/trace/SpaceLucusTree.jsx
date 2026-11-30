@@ -7,7 +7,7 @@ import {spaceRecordHierarchy} from './space-record-hierarchy.mjs';
 
 const uid=row=>String(row?.uid||'');
 const name=row=>String(row?.title||row?.uid||'未命名紀錄');
-const pointLabel=row=>[name(row),row?.postal_address||''].filter(Boolean).join('｜');
+const pointLabel=row=>[name(row),row?.postal_address||'',uid(row)].filter(Boolean).join('｜');
 
 export default function SpaceLucusTree({
   spatial,scopeId,value='',context=null,disabled=false,onSelect,onCreate,children=null,
@@ -27,7 +27,7 @@ export default function SpaceLucusTree({
     ...pathBranches.map(branch=>({
       id:uid(branch.row),label:name(branch.row)+(branch.row.invisible?'（已隱藏）':''),
       meta:branch.points.length+' 個地點',
-      searchText:[name(branch.row),...branch.points.map(pointLabel)].join(' ')
+      searchText:[name(branch.row),uid(branch.row),...branch.points.map(pointLabel)].join(' ')
     })),
     ...(directPoints.length?[{
       id:directBranchId,
@@ -51,8 +51,8 @@ export default function SpaceLucusTree({
     ...hierarchy.traces.map(group=>({
       id:uid(group.row),label:name(group.row)+(group.row.invisible?'（已隱藏）':''),
       meta:group.paths.length+' 條路徑 · '+group.directPoints.length+' 個直接地點',
-      searchText:[name(group.row),...group.paths.flatMap(branch=>[
-        name(branch.row),...branch.points.map(pointLabel)
+      searchText:[name(group.row),uid(group.row),...group.paths.flatMap(branch=>[
+        name(branch.row),uid(branch.row),...branch.points.map(pointLabel)
       ]),...group.directPoints.map(pointLabel)].join(' ')
     })),
     ...(hasUnclassified?[{
@@ -64,7 +64,7 @@ export default function SpaceLucusTree({
     }]:[])
   ];
   const selectedPrimary=selectedTrace?uid(selectedTrace.row):
-    unclassifiedSelected?'__unclassified__':(!selectedType?uid(hierarchy.traces[0]?.row):'');
+    unclassifiedSelected?'__unclassified__':'';
   const choose=(type,id,primary,secondary='')=>onSelect?.(type,id,{primary,secondary});
   const create=type=>()=>onCreate?.(type);
   const levels=[

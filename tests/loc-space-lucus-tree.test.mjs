@@ -52,3 +52,10 @@ test('invalid context falls back to an actual saved branch; absent collections a
   assert.equal(selected.selectedPath.row.uid,'PATH0001');
   assert.deepEqual(spaceRecordHierarchy(null,scope),{traces:[],unclassifiedPaths:[],unclassifiedPoints:[]});
 });
+
+test('initial list selection stays empty until a Trace or unclassified branch is picked',()=>{
+  const tree=spaceRecordHierarchy({lucus:[point('POINT001')],maps:[trace('TRACE001',[])]},scope);
+  const selected=resolveSpaceSelection(tree);
+  assert.equal(selected.activeTrace,null);
+  assert.equal(selected.unclassifiedSelected,false);
+});

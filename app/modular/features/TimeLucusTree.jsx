@@ -15,7 +15,7 @@ export default function TimeLucusTree({
   const hierarchy=useMemo(()=>timeRecordHierarchy(rows),[rows]);
   const [context,setContext]=useState(null);
   const choose=(id,branch)=>{
-    if(onSelect?.(id)!==false)setContext({...branch,uid:id});
+    if(String(id)===String(value)||onSelect?.(id)!==false)setContext({...branch,uid:id});
   };
   const create=type=>()=>{if(onCreate?.(type)!==false)setContext(null);};
   const selectedRow=rows.find(row=>uid(row)===String(value||''))||null;

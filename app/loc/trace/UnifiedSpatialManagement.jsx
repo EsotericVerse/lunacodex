@@ -33,10 +33,14 @@ export default function UnifiedSpatialManagement({scopeId,initialType='point',in
       enabled:TRACE_SCOPES.includes(scopeId),revalidateOnFocus:false,revalidateOnReconnect:false
     });
   const pick=useCallback((type,uid='',context=null)=>{
+    if(uid&&selected.open&&selected.uid===uid&&selected.type===type){
+      setSelected(current=>({...current,context}));
+      return;
+    }
     if(leaveGuard.current&&!leaveGuard.current())return;
     leaveGuard.current=null;
     setSelected(current=>({type,uid,context,open:true,serial:current.serial+1}));
-  },[]);
+  },[selected.open,selected.uid,selected.type]);
   if(query.error)return <p role="alert" className="scope-status scope-error">{String(query.error.message||query.error)}</p>;
   if(query.isPending||!query.data)return <section className="loc-unified-spatial-manager" aria-busy="true" aria-label="空間定錨管理">
     <div className="scope-culture-record-browser"><h3>空間定錨列表</h3><p className="scope-status" role="status">正在載入空間定錨列表…</p></div>

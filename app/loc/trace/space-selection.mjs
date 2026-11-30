@@ -30,8 +30,7 @@ export function resolveSpaceSelection(hierarchy,value='',context=null){
   const selectedTrace=selection?.group.trace||null;
   const selectedPath=selection?.path||null;
   const selectedDirectPoint=Boolean(selection?.direct);
-  const unclassifiedSelected=Boolean(selection&&!selectedTrace)||
-    (!selection&&!traces.length&&Boolean(orphans.length||orphanPoints.length));
-  const activeTrace=selectedTrace||(!unclassifiedSelected?traces[0]||null:null);
+  const unclassifiedSelected=Boolean(selection&&!selectedTrace);
+  const activeTrace=selectedTrace;
   return {selectedType,selectedUid,selectedTrace,selectedPath,selectedDirectPoint,unclassifiedSelected,activeTrace};
 }
