@@ -119,9 +119,11 @@ test('LOC management uses React selectors for the Time and Space Lucus hierarchi
   const time=await source('app/modular/features/TimeLucusTree.jsx');
   const space=await source('app/loc/trace/SpaceLucusTree.jsx');
   for(const component of [time,space]){
-    assert.match(component,/<select className="scope-select"/);
+    assert.match(component,/<LucusHierarchyPicker/);
     assert.doesNotMatch(component,/LucusManagementNavigator|ManagementVisNetwork/);
   }
+  const picker=await source('app/modular/features/LucusHierarchyPicker.jsx');
+  assert.match(picker,/<select className="scope-select"/);
   assert.match(time,/選擇時代/);
   assert.match(time,/選擇期間/);
   assert.match(time,/選擇日期定錨點/);
@@ -168,4 +170,12 @@ test('Time management Era river uses the same Theme-aware Era color bands as Cul
   assert.match(css,/\.scope-time-recovery-era-background/);
   assert.match(css,/\.scope-time-recovery-item\.scope-era-era/);
   assert.match(css,/\.scope-time-recovery-item\.scope-era-period/);
+});
+
+test('Spatial hierarchy does not mount an editor on initial list load and isolates editor failures',async()=>{
+  const manager=await source('app/loc/trace/UnifiedSpatialManagement.jsx');
+  assert.match(manager,/open:Boolean\(initialRecordUid\)\|\|initialType!=='point'/);
+  assert.match(manager,/selected\.open\?<SpatialEditorBoundary/);
+  assert.match(manager,/static getDerivedStateFromError/);
+  assert.match(manager,/context=\{selected\.context\}/);
 });

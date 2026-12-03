@@ -8,8 +8,8 @@ const ids=list=>Array.isArray(list)?[...new Set(list.flat(Infinity).map(String).
 
 export function spaceRecordHierarchy(spatial={},scopeId=''){
   const belongs=row=>!scopeId||row?.source_scope===scopeId;
-  const points=(spatial.lucus||[]).filter(row=>belongs(row)&&uid(row));
-  const maps=(spatial.maps||[]).filter(belongs);
+  const points=(Array.isArray(spatial?.lucus)?spatial.lucus:[]).filter(row=>belongs(row)&&uid(row));
+  const maps=(Array.isArray(spatial?.maps)?spatial.maps:[]).filter(row=>row&&belongs(row));
   const byPoint=new Map(points.map(row=>[uid(row),row]));
   const referenced=new Set();
   const resolvePoints=keys=>ids(keys).map(key=>byPoint.get(key)).filter(Boolean);
