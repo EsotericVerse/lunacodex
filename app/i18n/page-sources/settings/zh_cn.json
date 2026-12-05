@@ -133,11 +133,11 @@
     "knowledgeGlobe": {
       "title": "Knowledge Globe 测试",
       "leftTitle": "Lucus／维度",
-      "leftEmpty": "选择文章后，这里会显示对应的 Lucus 维度。",
+      "leftEmpty": "测试阶段先保持空白，后续再接入 Lucus 维度列表。",
       "centerTitle": "Article Cluster／文章群集",
       "centerHint": "每个节点代表一篇文章。搜索后，在中央显示匹配的文章。",
       "rightTitle": "Galaxy／GRLS",
-      "rightEmpty": "选择文章后，这里会显示 Galaxy／GRLS 关联。",
+      "rightEmpty": "测试阶段先保持空白，后续再接入 Galaxy／GRLS 关联列表。",
       "searchLabel": "搜索文章",
       "searchPlaceholder": "输入文章标题或正文关键词",
       "searchButton": "搜索",
