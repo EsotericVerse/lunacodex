@@ -53,7 +53,6 @@ function GraphView({graph,groups,mode,onModeChange,onNodeAction,t,rotation,setRo
   const positions=useMemo(()=>knowledgeGlobePositions(graph,{
     mode,yaw:rotation.yaw,pitch:rotation.pitch
   }),[graph,mode,rotation]);
-  const nodeById=useMemo(()=>new Map(graph.nodes.map(node=>[node.id,node])),[graph]);
   const edgeColor=edge=>edge.colorKey||'var(--loc-knowledge-accent,#58c8d8)';
   const startRotate=event=>{
     if(mode!=='3d'||event.button!==0)return;
@@ -174,7 +173,6 @@ export default function KnowledgeGlobeTest(){
   const [status,setStatus]=useState('');
   const [error,setError]=useState('');
   const [searching,setSearching]=useState(false);
-  const [scopes,setScopes]=useState([]);
   const [selected,setSelected]=useState(null);
   const [detail,setDetail]=useState(null);
   const [detailStatus,setDetailStatus]=useState('idle');
@@ -249,9 +247,8 @@ export default function KnowledgeGlobeTest(){
   })),[detail,t]);
 
   useEffect(()=>{
-    if(!groups.length){setExpanded('');return;}
-    if(!groups.some(group=>group.id===expanded))setExpanded(groups[0].id);
-  },[groups,expanded]);
+    setExpanded(groups[0]?.id||'');
+  },[detail?.uid]);
 
   async function runSearch(event){
     event.preventDefault();
@@ -285,7 +282,6 @@ export default function KnowledgeGlobeTest(){
       if(!scopesPromiseRef.current){
         scopesPromiseRef.current=selectLocSearchScopes().then(rows=>{
           scopesRef.current=Array.isArray(rows)?rows:[];
-          setScopes(scopesRef.current);
           return scopesRef.current;
         });
       }
