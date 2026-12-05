@@ -139,7 +139,7 @@ export default function KnowledgeGlobeTest(){
         {!searching&&results.length
           ?<div className={styles.nodeGrid} role="list" aria-label={t('resultList')}>
             {results.map((item,index)=><article className={styles.articleNode}
-              key={item.key} role="listitem" style={{'--node-index':index}}>
+              key={item.key} role="listitem" style={{animationDelay:Math.min(index*12,240)+'ms'}}>
               <span className={styles.nodePoint} aria-hidden="true"/>
               <div className={styles.nodeCopy}>
                 <h3>{item.title}</h3>
