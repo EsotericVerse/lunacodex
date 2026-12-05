@@ -19,7 +19,7 @@ test('Knowledge Globe test is an isolated Settings panel with empty side regions
   assert.match(page,/onSubmit=\{runSearch\}/);
   assert.match(page,/aria-label=\{t\('leftTitle'\)\}/);
   assert.match(page,/aria-label=\{t\('rightTitle'\)\}/);
-  assert.match(page,/requestRef\.current/);
+  assert.match(page,/RequestRef\.current/);
   assert.match(page,/selectGalaxyIdentity\(scope,item\.uid/);
   assert.match(page,/galaxyInterNetEdges\(detail/);
   assert.match(page,/searchRelationGroups\(detail/);
