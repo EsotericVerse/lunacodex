@@ -125,7 +125,34 @@
       "prefContentDefault": "Article content (default)",
       "prefTitle": "Titles",
       "prefOldestDefault": "Oldest first (default)",
-      "prefLatest": "Newest first"
+      "prefLatest": "Newest first",
+      "knowledgeGlobeTest": "Knowledge Globe test",
+      "knowledgeGlobeTestShort": "Test",
+      "knowledgeGlobeTestDescription": "Test article clusters and Lucus / Galaxy relationships."
+    },
+    "knowledgeGlobe": {
+      "title": "Knowledge Globe test",
+      "leftTitle": "Lucus / Dimensions",
+      "leftEmpty": "The matching Lucus dimensions will appear here after an article is selected.",
+      "centerTitle": "Article Cluster",
+      "centerHint": "One node represents one article. Search to display matching articles in the center.",
+      "rightTitle": "Galaxy / GRLS",
+      "rightEmpty": "Galaxy / GRLS relationships will appear here after an article is selected.",
+      "searchLabel": "Search articles",
+      "searchPlaceholder": "Enter words from an article title or body",
+      "searchButton": "Search",
+      "searchingButton": "Searching…",
+      "searching": "Searching articles…",
+      "empty": "Enter a search string to display article nodes in the center cluster.",
+      "noResults": "No matching articles found.",
+      "resultsFound": "Found {count} articles.",
+      "partial": "Some sources could not be searched; showing available results.",
+      "moreResults": "More results are available; this test view shows the first 48.",
+      "noScopes": "No publicly searchable LOC Scopes are currently available.",
+      "timeout": "Search timed out. Please try again.",
+      "searchFailed": "Search failed.",
+      "resultList": "Article search results",
+      "queryPrefix": "Search query:"
     }
   },
   "featureCopy": {
