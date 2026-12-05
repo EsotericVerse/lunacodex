@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import UiText,{useUiText} from '../../i18n/UiText';
+import {useUiText} from '../../i18n/UiText';
 import {useUiSection} from '../../i18n/ui-locale';
 import {searchGalaxyRows} from '../galaxy/galaxy-query';
 import {selectLocSearchScopes} from '../scope/scope-data';
