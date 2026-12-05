@@ -22,7 +22,6 @@ const RELATION_LABELS=Object.freeze({
   ref_id:'參考資料',
   target_id:'關聯文章'
 });
-const isUid=value=>/^[A-Za-z0-9]{8}$/.test(String(value||''));
 
 function articleResult(entry){
   const row=entry?.row||{};
