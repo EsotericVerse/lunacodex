@@ -14,6 +14,7 @@ import PanelLoading from '../ui/PanelLoading';
 const PrivateLocalFiles=dynamic(()=>import('../local/PrivateFiles'),{loading:PanelLoading});
 const LocalScopeModeSettings=dynamic(()=>import('../local/ModeSettings'),{loading:PanelLoading});
 const LocScopeConnections=dynamic(()=>import('../scope/LocScopeConnections'),{loading:PanelLoading});
+const KnowledgeGlobeTest=dynamic(()=>import('./KnowledgeGlobeTest'),{loading:PanelLoading});
 import FeatureSettingsPage from './FeatureSettingsPage';
 import {clearSearchManagerSwitch} from './use-search-manager-switch';
 import {selectScopeRegistry} from '../scope/scope-data';
@@ -31,6 +32,9 @@ export default function GlobalSettings({initialSection='features'}={}){
   const sections=[
     option('features',uiT('uiExtra.globalSettings.featureSettingsHome'),'',uiT('uiExtra.globalSettings.featureSettingsHome')),
     option('mcp',uiT('uiExtra.globalSettings.mcpSelfServiceTitle'),'',uiT('uiExtra.globalSettings.mcpTab')),
+    option('knowledge-globe',uiT('uiExtra.globalSettings.knowledgeGlobeTest'),
+      uiT('uiExtra.globalSettings.knowledgeGlobeTestDescription'),
+      uiT('uiExtra.globalSettings.knowledgeGlobeTestShort')),
     ...(native?[
       option('local','本機資料庫','','本機'),
       option('manage',uiT('uiExtra.globalSettings.manageMenu'),'',uiT('uiExtra.globalSettings.tabManage'))
@@ -141,6 +145,7 @@ export default function GlobalSettings({initialSection='features'}={}){
       <ManagementSectionTransition value={activeSection}>
       {activeSection==='features'?<FeatureSettingsPage embedded dashboard accountCard={accountCard}/>:null}
       {activeSection==='mcp'?<LocScopeConnections availableScopes={choices} verifiedAccount={verifiedLocAccount}/>:null}
+      {activeSection==='knowledge-globe'?<KnowledgeGlobeTest/>:null}
       {native&&activeSection==='local'?<LocalScopeModeSettings/>:null}
 
 
