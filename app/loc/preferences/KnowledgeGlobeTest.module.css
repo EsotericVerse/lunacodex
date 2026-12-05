@@ -93,7 +93,6 @@
   border-radius:.85rem;
   background:color-mix(in srgb,currentColor 4%,transparent);
   animation:node-arrive .32s ease both;
-  animation-delay:min(calc(var(--node-index,0)*12ms),240ms);
 }
 .nodePoint{
   flex:0 0 .68rem;
