@@ -125,7 +125,34 @@
       "prefContentDefault": "文章內容（預設）",
       "prefTitle": "標題文字",
       "prefOldestDefault": "最舊的優先（預設）",
-      "prefLatest": "最新的優先"
+      "prefLatest": "最新的優先",
+      "knowledgeGlobeTest": "Knowledge Globe 測試",
+      "knowledgeGlobeTestShort": "測試",
+      "knowledgeGlobeTestDescription": "測試文章群集與 Lucus／Galaxy 關聯顯示。"
+    },
+    "knowledgeGlobe": {
+      "title": "Knowledge Globe 測試",
+      "leftTitle": "Lucus／維度",
+      "leftEmpty": "選取文章後，這裡會顯示對應的 Lucus 維度。",
+      "centerTitle": "Article Cluster／文章群集",
+      "centerHint": "每個節點代表一篇文章。搜尋後，在中央顯示符合的文章。",
+      "rightTitle": "Galaxy／GRLS",
+      "rightEmpty": "選取文章後，這裡會顯示 Galaxy／GRLS 關聯。",
+      "searchLabel": "搜尋文章",
+      "searchPlaceholder": "輸入文章標題或內文關鍵字",
+      "searchButton": "搜尋",
+      "searchingButton": "搜尋中…",
+      "searching": "正在搜尋文章…",
+      "empty": "輸入搜尋字串後，文章節點會顯示在中央群集。",
+      "noResults": "沒有找到符合的文章。",
+      "resultsFound": "找到 {count} 篇文章。",
+      "partial": "部分來源暫時無法搜尋，以下顯示可取得的結果。",
+      "moreResults": "還有更多結果；此測試頁先顯示前 48 筆。",
+      "noScopes": "目前沒有可供 LOC 公開搜尋的 Scope。",
+      "timeout": "搜尋逾時，請稍後再試。",
+      "searchFailed": "搜尋失敗。",
+      "resultList": "文章搜尋結果",
+      "queryPrefix": "搜尋字串："
     }
   },
   "featureCopy": {
