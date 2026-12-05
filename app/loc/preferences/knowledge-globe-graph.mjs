@@ -50,10 +50,9 @@ export function knowledgeGlobePositions(graph,{mode='2d',yaw=0,pitch=0}={}){
   const branches=nodes.filter(node=>node.kind==='branch');
   const leaves=nodes.filter(node=>node.kind==='leaf');
   const positions=new Map();
-  const branchIndex=new Map(branches.map((node,index)=>[node.id,index]));
 
   if(mode!=='3d'){
-    const radius=branches.length>1?188:0;
+    const radius=188;
     const angles=new Map(branches.map((node,index)=>[
       node.id,-Math.PI/2+(Math.PI*2*index/Math.max(1,branches.length))
     ]));
