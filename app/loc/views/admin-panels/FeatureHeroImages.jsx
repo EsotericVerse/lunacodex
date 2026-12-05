@@ -9,8 +9,8 @@ const ScopeEditableBlocks=dynamic(()=>import('../../blocks/ScopeEditableBlocks')
 // management destinations first, their public feature page below them.
 const FEATURES=Object.freeze([
   {id:'culture',label:'文化',managementKeys:['time']},
-  {id:'statics',label:'統計',managementKeys:['locKeywords']},
   {id:'trace',label:'痕跡',managementKeys:['spatial']},
+  {id:'statics',label:'統計',managementKeys:['locKeywords']},
   {id:'search',label:'搜尋',managementKeys:['articles']},
   {id:'admin',label:'系統管理',managementKeys:['system','members','setting']}
 ]);

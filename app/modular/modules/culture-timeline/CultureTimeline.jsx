@@ -155,6 +155,7 @@ function makeTimelineGroups(rows,extraGroups,hasTimeKinds,editable,labels,onGrou
           const makeOpenButton=()=>{
             const open=document.createElement('button');
             open.type='button';open.className='scope-river-article-open';
+            open.dataset.cultureAction='open-articles';
             open.textContent='⌄';open.setAttribute('aria-label','開啟'+label+'文章列表');
             open.addEventListener('click',event=>{
               event.stopPropagation();onGroupSelectRef.current?.(id);
@@ -166,13 +167,17 @@ function makeTimelineGroups(rows,extraGroups,hasTimeKinds,editable,labels,onGrou
             action.className='scope-river-group-action'+(extra.selectable?' scope-river-group-action--expandable':'');
             const button=document.createElement('button');
             button.type='button';button.className='scope-river-group-button';
+            button.dataset.cultureAction='expand-source';
             // SiteLucus depth is visible even if a parent has one child.
             // Indentation is local to the Source river's extraGroups only.
             if(depth>0)button.style.paddingInlineStart=depth*1.1+'rem';
             button.textContent=(extra.expanded?'−  ':'＋  ')+label;
             button.setAttribute('aria-label',(extra.expanded?'收合':'展開')+label);
             button.setAttribute('aria-expanded',String(Boolean(extra.expanded)));
-            button.addEventListener('click',()=>onGroupToggleRef.current?.(id));
+            button.addEventListener('click',event=>{
+              event.stopPropagation();
+              onGroupToggleRef.current?.(id);
+            });
             action.append(button);
             if(extra.selectable)action.append(makeOpenButton());
             content=action;

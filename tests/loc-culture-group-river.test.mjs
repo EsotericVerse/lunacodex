@@ -95,3 +95,61 @@ test('LOC public Culture uses the merged double river and era navigation without
   assert.match(timeline,/heightVariant==='double'\?null:windowStart/);
   assert.match(timeline,/Culture Era viewport update failed/);
 });
+
+
+test('LOC Culture category label expands Source children while the right icon opens articles',async()=>{
+  const reader=await readFile(new URL('../app/loc/views/LocGroupCultureReader.jsx',import.meta.url),'utf8');
+  const timeline=await readFile(new URL('../app/modular/modules/culture-timeline/CultureTimeline.jsx',import.meta.url),'utf8');
+  const action=await readFile(new URL('../app/loc/actions/culture/queries.mjs',import.meta.url),'utf8');
+  assert.match(reader,/onGroupToggle=\{toggleSource\}/);
+  assert.match(reader,/onGroupSelect=\{selectSource\}/);
+  assert.match(reader,/queryLocCultureArticleList/);
+  assert.match(reader,/文章列表/);
+  assert.doesNotMatch(reader,/selectedSourceScopes/);
+  assert.match(timeline,/button\.dataset\.cultureAction='expand-source'/);
+  assert.match(timeline,/open\.dataset\.cultureAction='open-articles'/);
+  assert.match(timeline,/event\.stopPropagation\(\);\s*onGroupToggleRef\.current\?\.\(id\)/);
+  assert.match(timeline,/event\.stopPropagation\(\);onGroupSelectRef\.current\?\.\(id\)/);
+  const articleQuery=action.slice(action.indexOf('export async function queryLocCultureArticleList'),
+    action.indexOf('export async function queryCulture(args'));
+  assert.match(articleQuery,/locCultureMemberScopes\(\)/);
+  assert.match(articleQuery,/union all/);
+  assert.match(articleQuery,/g\.culture/);
+  assert.match(articleQuery,/g\.site in/);
+  assert.match(articleQuery,/list_enabled,\$\{extractColumn\} as extract_enabled/);
+  assert.match(articleQuery,/nextOffset/);
+});
+
+
+test('shared article cards put relationships after the body and render URL and MediaLink separately',async()=>{
+  const ui=await readFile(new URL('../app/modular/ui.jsx',import.meta.url),'utf8');
+  const start=ui.indexOf('export function WorkSummaryCard');
+  const end=ui.indexOf('function IncrementalLoad',start);
+  const card=ui.slice(start,end);
+  assert.ok(start>=0&&end>start,'WorkSummaryCard source was found');
+  assert.ok(card.indexOf('{children}')<card.indexOf('ArticleRelationNavigation'),
+    'full article body children must precede relation navigation');
+  assert.ok(ui.includes("const mediaLinks=externalLinks.filter(link=>String(link.id||'').startsWith('media:'))"));
+  assert.ok(ui.includes("row('文章原始網址'"));
+  assert.ok(ui.includes("row('媒體連結（MediaLink）'"));
+});
+
+
+test('all shared article readers show Galaxy site source, including ordinary Search and Trace results',async()=>{
+  const [ui,search,trace,culture,reader,scopeReader]=await Promise.all([
+    readFile(new URL('../app/modular/ui.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/modular/features/Search.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/modular/features/trace/TracePlaceResults.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/modular/features/Culture.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/loc/views/LocGroupCultureReader.jsx',import.meta.url),'utf8'),
+    readFile(new URL('../app/loc/views/CulturePublicReader.jsx',import.meta.url),'utf8')
+  ]);
+  assert.ok(ui.includes("const sourceLabel=String(source||'').trim()||'來源資料缺失'"));
+  assert.ok(ui.includes('<p className="loc-eyebrow">{[scopeId,sourceLabel].filter(Boolean).join(\' · \')}</p>'));
+  assert.ok(search.includes("source={readerRow?.site||row.source||row.site||''}"));
+  assert.doesNotMatch(search,/source=\{searchParams\?\.get\('identity'\)/);
+  assert.ok(trace.includes("source={article?.site||row.site||sourceName||''}"));
+  assert.ok(culture.includes("source={detail?.site||work.site||''}"));
+  assert.ok(reader.includes("source={detail?.site||row.site||''}"));
+  assert.ok(scopeReader.includes("source={fullDetail.site||''}"));
+});

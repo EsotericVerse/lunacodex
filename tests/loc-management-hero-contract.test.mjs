@@ -273,3 +273,14 @@ test('block editing reads authoritative SQL and reports denied write permissions
   assert.equal(blockWritePermissionKey({status:403},'lo3rwang','culture'),'editPermissionDenied');
   assert.equal(blockWritePermissionKey({status:401},'loc','TimeLucus'),'');
 });
+
+
+test('Admin feature block order is Culture, Trace, Statistics, Search, Admin',async()=>{
+  const source=await readFile(new URL('../app/loc/views/admin-panels/FeatureHeroImages.jsx',import.meta.url),'utf8');
+  const start=source.indexOf('const FEATURES=Object.freeze([');
+  const end=source.indexOf(']);',start);
+  assert.ok(start>=0&&end>start,'Feature block configuration exists');
+  const featureBlock=source.slice(start,end);
+  const ids=featureBlock.split("{id:'").slice(1).map(part=>part.split("'")[0]);
+  assert.deepEqual(ids,['culture','trace','statics','search','admin']);
+});

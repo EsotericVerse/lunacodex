@@ -35,6 +35,7 @@ function TraceWork({row,scope,timeLabel='',initiallyOpen=false}){
   return <Article uid={row.uid} title={row.title||'未命名文章'}
     articleHref={row.extract===true?galaxyIdentityHref(scope?.id,row.uid):''}
     detailReading={Boolean(article)}
+    source={article?.site||row.site||sourceName||''}
     relationLinks={article?galaxyRelationLinks(scope?.id,article):[]}
     relatedMedia={article?.related_media||[]}
     relatedTime={article?.related_time||null}
