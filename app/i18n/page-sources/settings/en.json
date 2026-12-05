@@ -133,11 +133,11 @@
     "knowledgeGlobe": {
       "title": "Knowledge Globe test",
       "leftTitle": "Lucus / Dimensions",
-      "leftEmpty": "The matching Lucus dimensions will appear here after an article is selected.",
+      "leftEmpty": "Kept empty in this test pass; the Lucus dimension list will be connected later.",
       "centerTitle": "Article Cluster",
       "centerHint": "One node represents one article. Search to display matching articles in the center.",
       "rightTitle": "Galaxy / GRLS",
-      "rightEmpty": "Galaxy / GRLS relationships will appear here after an article is selected.",
+      "rightEmpty": "Kept empty in this test pass; Galaxy / GRLS relationships will be connected later.",
       "searchLabel": "Search articles",
       "searchPlaceholder": "Enter words from an article title or body",
       "searchButton": "Search",
