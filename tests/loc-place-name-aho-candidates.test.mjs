@@ -5,6 +5,21 @@ import {matchPlaceNameCandidates,placeCandidateKey}
   from '../app/loc/trace/place-name-candidates.mjs';
 import {createImportPlaceIndex,prepareImportPlaceLucus}
   from '../app/loc/import/place-lucus.mjs';
+import {reviewPlaceNameGroups,reviewReorderedCoordinateNames}
+  from '../app/modular/features/trace/trace-place-names.mjs';
+
+test('Trace place review helpers accept empty and populated point lists',()=>{
+  assert.deepEqual(reviewReorderedCoordinateNames([]),[]);
+  assert.deepEqual(reviewPlaceNameGroups([]),{automatic:[],uncertain:[]});
+  const points=[
+    {uid:'AAAA0001',trace_type:'space_lucus',source_scope:'lo3rwang',
+      title:'台北車站',longitude:121.5,latitude:25.0},
+    {uid:'AAAA0002',trace_type:'space_lucus',source_scope:'lo3rwang',
+      title:'車站台北',longitude:121.5,latitude:25.0}
+  ];
+  assert.equal(reviewReorderedCoordinateNames(points).length,1);
+  assert.equal(reviewPlaceNameGroups(points).automatic.length,1);
+});
 
 test('Aho place candidates find both substring directions and a stored alias in one batch',()=>{
   assert.equal(placeCandidateKey('臺北 車站'),placeCandidateKey('台北車站'));

@@ -30,15 +30,15 @@ export function exactNameCharacters(value){
 }
 export function reviewReorderedCoordinateNames(lucus=[]){
   const byKey=new Map();
-  for(const lucus of lucus){
-    if(lucus?.trace_type!=='space_lucus')continue;
-    const position=spaceCoordinates(lucus);
-    const characters=exactNameCharacters(lucus.title);
+  for(const row of lucus){
+    if(row?.trace_type!=='space_lucus')continue;
+    const position=spaceCoordinates(row);
+    const characters=exactNameCharacters(row.title);
     if(!position||characters.length<2)continue;
-    const scope=String(lucus.source_scope||'');
+    const scope=String(row.source_scope||'');
     const key=JSON.stringify([scope,position,characters]);
     if(!byKey.has(key))byKey.set(key,{key,position,items:[]});
-    byKey.get(key).items.push(lucus);
+    byKey.get(key).items.push(row);
   }
   return [...byKey.values()].filter(group=>group.items.length>1&&
     new Set(group.items.map(row=>String(row.title||''))).size>1)
@@ -77,14 +77,14 @@ export function uncertainPlaceName(a,b){
 }
 export function reviewPlaceNameGroups(lucus=[]){
   const byKey=new Map();
-  for(const lucus of lucus){
-    if(lucus?.trace_type!=='space_lucus')continue;
-    const coordinates=spaceCoordinates(lucus);
-    const characters=exactNameCharacters(lucus.title);
+  for(const row of lucus){
+    if(row?.trace_type!=='space_lucus')continue;
+    const coordinates=spaceCoordinates(row);
+    const characters=exactNameCharacters(row.title);
     if(!coordinates||!characters)continue;
-    const key=JSON.stringify([String(lucus.source_scope||''),coordinates,characters]);
+    const key=JSON.stringify([String(row.source_scope||''),coordinates,characters]);
     if(!byKey.has(key))byKey.set(key,[]);
-    byKey.get(key).push(lucus);
+    byKey.get(key).push(row);
   }
   const automatic=[],uncertain=[];
   for(const [key,rows] of byKey){

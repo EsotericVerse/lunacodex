@@ -137,6 +137,22 @@ test('Group members route remains the existing Group people and works management
   assert.match(page,/forcedView="sourceManage"/);
 });
 
+test('Group management locale assets include every AdminRegistry label',async()=>{
+  const [component,...localeFiles]=await Promise.all([
+    readFile(new URL('../app/loc/views/admin-panels/AdminRegistry.jsx',import.meta.url),'utf8'),
+    ...['zh_tw','zh_cn','en','ja'].map(locale=>
+      readFile(new URL(`../app/i18n/page-sources/manage/${locale}.json`,import.meta.url),'utf8'))
+  ]);
+  const ids=[...component.matchAll(/uiExtra\.adminView\.([A-Za-z0-9_]+)/g)]
+    .map(([,key])=>key);
+  assert.ok(ids.length>0,'AdminRegistry should declare localized labels');
+  for(const [index,raw] of localeFiles.entries()){
+    const locale=['zh_tw','zh_cn','en','ja'][index];
+    const dictionary=JSON.parse(raw).uiExtra?.adminView;
+    for(const id of ids) assert.ok(dictionary?.[id],`${locale}: adminView.${id}`);
+  }
+});
+
 test('Scope management route uses the active Scope context',()=>{
   const calls=[];
   const href=managementRouteHref('scope','spatial','lo3rwang',{
