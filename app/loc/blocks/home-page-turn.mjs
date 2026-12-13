@@ -6,8 +6,9 @@ export function scrollHomeTop(){
 
 export function turnHomeBlocks(direction,finish,scopeId='loc'){
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const scope=scopeId==='lo3rwang'?'lo3rwang':'loc';
-  const selector='.loc-next-main[data-loc-scope="'+scope+'"][data-loc-view="home"] .loc-home > .scope-editable-block';
+  const scope=['loc','lo3rwang','lrunes'].includes(scopeId)?scopeId:'loc';
+  const root='.loc-next-main[data-loc-scope="'+scope+'"][data-loc-view="home"] ';
+  const selector=root+'.loc-home > .scope-editable-block, '+root+'.scope-editable-block-grid > .scope-editable-block';
   const animations=[];
   let active=true;
   if(!reduced){
