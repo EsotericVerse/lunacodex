@@ -169,3 +169,16 @@ test('Time management Era river uses the same Theme-aware Era color bands as Cul
   assert.match(css,/\.scope-time-recovery-item\.scope-era-era/);
   assert.match(css,/\.scope-time-recovery-item\.scope-era-period/);
 });
+
+
+test('LRS Scope home edit uses the same finite page turn as LOC without animating BlockNote',async()=>{
+  const blocks=await source('app/loc/blocks/ScopeEditableBlocks.jsx');
+  const turn=await source('app/loc/blocks/home-page-turn.mjs');
+  assert.match(blocks,/\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)&&pageName==='index'&&explicitEditButton/);
+  assert.match(blocks,/pageName==='index'&&\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)&&SlotTag==='section'/);
+  assert.match(turn,/\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)/);
+  assert.match(turn,/\.loc-home > \.scope-editable-block/);
+  assert.match(turn,/\.scope-editable-block-grid > \.scope-editable-block/);
+  assert.match(turn,/prefers-reduced-motion: reduce/);
+  assert.match(turn,/Promise\.allSettled\(animations\.map\(animation=>animation\.finished\)\)/);
+});
