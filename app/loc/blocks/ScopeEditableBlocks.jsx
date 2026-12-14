@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 6160)
-Total output lines: 469
-
 'use client';
 import {normalizeHeroImageForPage} from './hero-image.mjs';
 import UiText from '../../i18n/UiText';
@@ -217,7 +214,82 @@ export default function ScopeEditableBlocks({
     setMessage('');
   }
   function beginWithChild(slot){
-    …1160 tokens truncated…Click={()=>void publicRows.refetch().catch(()=>{})}>重新讀取區塊</button>
+    if(!canEdit||!allowEntities)return;
+    const entities=HomeBlock.normalizeEntities(slot.entities);
+    if(entities.length>=HomeBlock.entityLimit)return;
+    setEditingSlot({...slot,uid:slot.uid||HomeBlock.createUid(),
+      entities:[...entities,{uid:HomeBlock.createUid(),title:'',text:'',order:entities.length+1}]});
+    setMessage('');
+  }
+  function cancel(){setEditingSlot(null);setMessage('');}
+  function recommendationTerm(raw){
+    // Multi-paragraph editor content may contain descriptions after the keyword.
+    const html=String(raw||'').replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6])\s*>/gi,'\n');
+    return BlockNoteContent.text.blocksToPlainText(html).split(/\r?\n/).map(line=>line.trim()).find(Boolean)||'';
+  }
+  function selectSuggestion(text){
+    if(typeof onSuggestionClick==='function'){
+      const term=recommendationTerm(text);
+      if(term)onSuggestionClick(term);
+    }
+  }
+  function renderEntities(entities,bubbleColumns){
+    // In suggestion mode, a viewer who cannot edit should only ever see
+    // entities that actually have a clickable term; editors still see every
+    // entity (including empty ones) so they can fill them in.
+    const visibleEntities=onSuggestionClick&&!canEdit
+      ?entities.filter(entity=>recommendationTerm(entity.text))
+      :entities;
+    if(!visibleEntities.length)return null;
+    return <div className="scope-block-entity-grid" style={{'--loc-bubble-columns':HomeBlock.bubbleColumns([bubbleColumns],pageName)}}>
+      {visibleEntities.map(entity=><article
+        className={HomeBlock.childPresentation(entity.title)==='card'?'scope-block-entity':'loc-bubble scope-block-text-bubble'}
+        key={entity.uid}
+        role={onSuggestionClick?'link':undefined}
+        tabIndex={onSuggestionClick?0:undefined}
+        onKeyDown={onSuggestionClick?event=>{if(event.key==='Enter'&&!isInteractiveContentTarget(event.target,event.currentTarget)){event.stopPropagation();selectSuggestion(entity.text);}}:undefined}
+        onClick={onSuggestionClick?event=>{if(!isInteractiveContentTarget(event.target,event.currentTarget)){event.stopPropagation();selectSuggestion(entity.text);}}:undefined}>
+        {HomeBlock.childPresentation(entity.title)==='card'?<h4>{entity.title}</h4>:null}
+        {entity.text?<div className="scope-rich-surface" dangerouslySetInnerHTML={{__html:entity.text}}/>:null}
+      </article>)}
+    </div>;
+  }
+  const movableSlots=!normalizedOrders.length&&allowDelete?slots.filter(slot=>slot.stored):[];
+  const SlotTag=slotTag==='header'?'header':'section';
+  // LOC, Author and LRS Scope homepages share the same motion. The unified
+  // BlockNote draft view remains exactly as before, with no animated ancestors.
+  const motionHome=pageName==='index'&&['loc','lo3rwang','lrunes'].includes(scopeId)&&SlotTag==='section';
+  const HomeDisplayTag=motionHome?motion.section:SlotTag;
+  // Invoke the supplied display as a React component, never as a plain function.
+  // Its returned Fragment must have its own owner beneath motion.section.
+  const DisplayComponent=typeof renderDisplay==='function'?renderDisplay:null;
+  const homeMotionProps=slot=>!motionHome?{}:scopeId==='loc'?{initial:false}:{
+    initial:reduceMotion?false:{opacity:slot.order===1?.92:.9,y:slot.order===1?14:10},
+    ...(slot.order===1
+      ?{animate:{opacity:1,y:0}}
+      :{whileInView:{opacity:1,y:0},viewport:{once:true,amount:.12}}),
+    transition:{duration:reduceMotion?0:slot.order===1?.58:.4,
+      delay:reduceMotion?0:slot.order===1?.04:Math.min(Math.max(slot.order-2,0)*.045,.18),
+      ease:[.22,.8,.22,1]}
+  };
+
+  // explicitEditButton: one page-level toggle swaps the whole list for the
+  // unified draft screen -- no per-block click target, no per-block button.
+  if(explicitEditButton){
+    const canAddBlock=!normalizedOrders.length&&(!maxBlocks||nextOrder<=maxBlocks);
+    const editing=editMode||homeEditActive;
+    const toggleButton=(canEdit&&!editing)||toggleExtra?<div className="scope-edit-mode-toggle" key="scope-edit-mode-toggle">
+      {canEdit&&!editing&&!isScopeHomepageBlock?<button type="button" className="loc-button" onClick={()=>setEditMode(true)}>
+        <UiText id="uiExtra.editBlocks.enterEditMode"/>
+      </button>:null}
+      {toggleExtra}
+    </div>:null;
+    const heroSlotOrder=Number.isInteger(placeholderFirstOrder)&&placeholderFirstOrder>0?placeholderFirstOrder:null;
+    const contents=<>
+      {!editing&&!heroSlotOrder?toggleButton:null}
+      {!editingContent&&publicRows.isError?<div className="scope-status" role="alert">
+        <p>區塊資料讀取失敗，請重試。</p>
+        <button type="button" className="loc-button" onClick={()=>void publicRows.refetch().catch(()=>{})}>重新讀取區塊</button>
       </div>:null}
       {wantsHomeEditor&&homeDraftError?<p className="scope-status scope-error" role="alert">編輯器載入失敗，請退出後重新進入編輯模式。</p>:null}
       {editing&&!editingReady?<div className="scope-status"
