@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useState} from 'react';
+import LucusHierarchyPicker from './LucusHierarchyPicker';
 import {timeRecordHierarchy} from '../../loc/culture/time-record-hierarchy-options.mjs';
 
 const uid=row=>String(row?.uid||'');
@@ -12,34 +13,35 @@ export default function TimeLucusTree({
   rows=[],value='',disabled=false,onSelect,onCreate,children=null
 }){
   const hierarchy=useMemo(()=>timeRecordHierarchy(rows),[rows]);
-  const [search,setSearch]=useState('');
-  const needle=search.normalize('NFKC').toLocaleLowerCase('zh-Hant').trim();
-  const filterOptions=(items,selected='')=>{
-    if(!needle)return items;
-    const filtered=items.filter(item=>String(item.searchText||item.label||'')
-      .normalize('NFKC').toLocaleLowerCase('zh-Hant').includes(needle));
-    if(selected&&!filtered.some(item=>item.id===selected)){
-      const current=items.find(item=>item.id===selected);
-      if(current)filtered.unshift(current);
-    }
-    return filtered;
+  const [context,setContext]=useState(null);
+  const choose=(id,branch)=>{
+    if(String(id)===String(value)||onSelect?.(id)!==false)setContext({...branch,uid:id});
   };
+  const create=type=>()=>{if(onCreate?.(type)!==false)setContext(null);};
   const selectedRow=rows.find(row=>uid(row)===String(value||''))||null;
   const selectedType=selectedRow?.type==='date'?'lucus':selectedRow?.type||'';
   const findEraForPeriod=periodUid=>hierarchy.eras.find(group=>
     group.periods.some(branch=>uid(branch.row)===periodUid))||null;
   const findPeriodForDate=(groups,dateUid)=>groups.flatMap(group=>group.periods)
     .find(branch=>branch.dates.some(row=>uid(row)===dateUid))||null;
-  const selectedPeriod=selectedType==='period'
+  const hinted=context?.uid===uid(selectedRow)?context:null;
+  const hintedEra=hierarchy.eras.find(group=>uid(group.row)===hinted?.primary);
+  const hintedBranches=hinted?.primary==='__unclassified__'
+    ?hierarchy.unclassifiedPeriods:hintedEra?.periods||[];
+  const hintedPeriod=hintedBranches.find(branch=>uid(branch.row)===hinted?.secondary&&
+    (selectedType==='period'?uid(branch.row)===uid(selectedRow):
+      selectedType==='lucus'&&branch.dates.some(row=>uid(row)===uid(selectedRow))));
+  const selectedPeriod=hintedPeriod||(selectedType==='period'
     ?hierarchy.eras.flatMap(group=>group.periods).find(branch=>uid(branch.row)===uid(selectedRow))
       ||hierarchy.unclassifiedPeriods.find(branch=>uid(branch.row)===uid(selectedRow))
     :selectedType==='lucus'
       ?findPeriodForDate(hierarchy.eras,uid(selectedRow))
         ||findPeriodForDate([{periods:hierarchy.unclassifiedPeriods}],uid(selectedRow))
-      :null;
+      :null);
   const selectedEra=selectedType==='era'
     ?hierarchy.eras.find(group=>uid(group.row)===uid(selectedRow))
-    :selectedPeriod?findEraForPeriod(uid(selectedPeriod.row)):null;
+    :hintedPeriod?hintedEra||null:
+      selectedPeriod?findEraForPeriod(uid(selectedPeriod.row)):null;
   const hasUnclassified=Boolean(hierarchy.unclassifiedPeriods.length||hierarchy.unclassifiedDates.length);
   const unclassifiedSelected=Boolean(selectedRow&&!selectedEra)||
     (!selectedRow&&!hierarchy.eras.length&&hasUnclassified);
@@ -87,76 +89,34 @@ export default function TimeLucusTree({
   ];
   const selectedPrimary=selectedEra?uid(selectedEra.row):
     unclassifiedSelected?'__unclassified__':(!selectedRow?uid(hierarchy.eras[0]?.row):'');
-  const filteredPrimary=filterOptions(primaryItems,selectedPrimary);
-  const filteredSecondary=filterOptions(secondaryItems,selectedSecondary);
-  const filteredDetails=filterOptions(detailItems,selectedType==='lucus'?uid(selectedRow):'');
-    const create=type=>()=>onCreate?.(type);
-  return <section className="loc-lucus-select-workspace loc-time-lucus-tree"
-    aria-label="時間定錨階層管理">
-    <label className="loc-lucus-select-workspace__search">
-      <span>搜尋時代、期間與時間定錨點</span>
-      <input type="search" className="scope-search-input" value={search}
-        onChange={event=>setSearch(event.target.value)} placeholder="輸入名稱或日期"/>
-    </label>
-    <div className="loc-lucus-select-workspace__levels">
-      <section className="loc-lucus-select-workspace__field">
-        <header><h3>時代</h3><span>{hierarchy.eras.length}</span></header>
-        <label><span>選擇時代</span>
-          <select className="scope-select" value={selectedPrimary||'__none__'} disabled={disabled}
-            onChange={event=>{
-              const id=event.target.value;
-              if(id==='__unclassified__'){
-                const first=uid(hierarchy.unclassifiedPeriods[0]?.row)||uid(hierarchy.unclassifiedDates[0]);
-                if(first)onSelect?.(first);
-              }else if(id!=='__none__')onSelect?.(id);
-            }}>
-            <option value="__none__">選擇時代</option>
-            {filteredPrimary.map(item=>
-              <option key={item.id} value={item.id}>{item.label} · {item.meta}</option>)}
-          </select>
-        </label>
-        <button type="button" className="loc-button" disabled={disabled}
-          onClick={create('era')}>＋ 新增時代</button>
-      </section>
-      <section className="loc-lucus-select-workspace__field">
-        <header><h3>期間</h3><span>{secondaryItems.length}</span></header>
-        <label><span>選擇期間</span>
-          <select className="scope-select"
-            value={selectedType==='era'?'__era__':selectedSecondary||'__none__'}
-            disabled={disabled||(!activeEra&&!unclassifiedSelected)}
-            onChange={event=>{
-              const id=event.target.value;
-              if(id==='__era__'){if(activeEra)onSelect?.(uid(activeEra.row));}
-              else if(id===dateBranchId){
-                const first=uid(hierarchy.unclassifiedDates[0]);
-                if(first)onSelect?.(first);
-              }else if(id!=='__none__')onSelect?.(id);
-            }}>
-            <option value="__none__">選擇期間</option>
-            {activeEra?<option value="__era__">整個時代</option>:null}
-            {filteredSecondary.map(item=>
-              <option key={item.id} value={item.id}>{item.label} · {item.meta}</option>)}
-          </select>
-        </label>
-        <button type="button" className="loc-button" disabled={disabled}
-          onClick={create('period')}>＋ 新增期間</button>
-      </section>
-      <section className="loc-lucus-select-workspace__field">
-        <header><h3>時間定錨點</h3><span>{detailItems.length}</span></header>
-        <label><span>選擇日期定錨點</span>
-          <select className="scope-select" value={selectedType==='lucus'?uid(selectedRow):'__none__'}
-            disabled={disabled||!detailItems.length}
-            onChange={event=>{if(event.target.value!=='__none__')onSelect?.(event.target.value);}}>
-            <option value="__none__">選擇時間定錨點</option>
-            {filteredDetails.map(item=><option key={item.id} value={item.id}>
-              {item.meta?item.meta+'｜':''}{item.label}
-            </option>)}
-          </select>
-        </label>
-        <button type="button" className="loc-button" disabled={disabled}
-          onClick={create('lucus')}>＋ 新增時間定錨點</button>
-      </section>
-    </div>
-    {children?<div className="loc-lucus-select-workspace__detail">{children}</div>:null}
-  </section>;
+  const levels=[
+    {key:'era',title:'時代',label:'選擇時代',count:hierarchy.eras.length,
+      items:primaryItems,value:selectedPrimary,createLabel:'新增時代',onCreate:create('era'),
+      onSelect:id=>{
+        if(id==='__unclassified__'){
+          const period=hierarchy.unclassifiedPeriods[0];
+          const first=uid(period?.row)||uid(hierarchy.unclassifiedDates[0]);
+          if(first)choose(first,{primary:id,secondary:period?uid(period.row):dateBranchId});
+        }else choose(id,{primary:id});
+      }},
+    {key:'period',title:'期間',label:'選擇期間',
+      items:[...(activeEra?[{id:'__era__',label:'整個時代'}]:[]),...secondaryItems],
+      count:secondaryItems.length,value:selectedType==='era'?'__era__':selectedSecondary,
+      disabled:!activeEra&&!unclassifiedSelected,createLabel:'新增期間',onCreate:create('period'),
+      onSelect:id=>{
+        if(id==='__era__'){if(activeEra)choose(uid(activeEra.row),{primary:selectedPrimary});}
+        else if(id===dateBranchId){
+          const first=uid(hierarchy.unclassifiedDates[0]);
+          if(first)choose(first,{primary:selectedPrimary,secondary:id});
+        }else choose(id,{primary:selectedPrimary,secondary:id});
+      }},
+    {key:'date',title:'時間定錨點',label:'選擇日期定錨點',placeholder:'選擇時間定錨點',
+      items:detailItems,value:selectedType==='lucus'?uid(selectedRow):'',
+      disabled:!detailItems.length,createLabel:'新增時間定錨點',onCreate:create('lucus'),
+      format:item=>[item.meta,item.label].filter(Boolean).join('｜'),
+      onSelect:id=>choose(id,{primary:selectedPrimary,secondary:selectedSecondary})}
+  ];
+  return <LucusHierarchyPicker className="loc-time-lucus-tree" label="時間定錨階層管理"
+    searchLabel="搜尋時代、期間與時間定錨點" placeholder="輸入名稱或日期"
+    disabled={disabled} levels={levels}>{children}</LucusHierarchyPicker>;
 }
