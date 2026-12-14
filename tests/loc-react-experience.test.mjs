@@ -179,3 +179,15 @@ test('Spatial hierarchy does not mount an editor on initial list load and isolat
   assert.match(manager,/static getDerivedStateFromError/);
   assert.match(manager,/context=\{selected\.context\}/);
 });
+
+test('LRS Scope home edit uses the same finite page turn as LOC without animating BlockNote',async()=>{
+  const blocks=await source('app/loc/blocks/ScopeEditableBlocks.jsx');
+  const turn=await source('app/loc/blocks/home-page-turn.mjs');
+  assert.match(blocks,/\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)&&pageName==='index'&&explicitEditButton/);
+  assert.match(blocks,/pageName==='index'&&\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)&&SlotTag==='section'/);
+  assert.match(turn,/\['loc','lo3rwang','lrunes'\]\.includes\(scopeId\)/);
+  assert.match(turn,/\.loc-home > \.scope-editable-block/);
+  assert.match(turn,/\.scope-editable-block-grid > \.scope-editable-block/);
+  assert.match(turn,/prefers-reduced-motion: reduce/);
+  assert.match(turn,/Promise\.allSettled\(animations\.map\(animation=>animation\.finished\)\)/);
+});
